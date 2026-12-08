@@ -1,0 +1,167 @@
+/* ==========================================================================
+   FARMFORE — GLOBAL RESPONSIVE LAYOUT & FLUID UNIT ARCHITECTURE
+   Unit Contract:
+   - Font sizes: rem & clamp(rem, vw, rem)
+   - Layouts & widths: % & CSS Grid/Flexbox
+   - Full-screen sections: vw / vh
+   - Button padding: em
+   - Borders & shadows: px
+   ========================================================================== */
+
+:root {
+  /* Fluid Typography Scale (strictly rem / vw) */
+  --text-hero: clamp(2rem, 1.35rem + 2.8vw, 3.75rem);
+  --text-h1: clamp(1.5rem, 1.15rem + 1.4vw, 2.25rem);
+  --text-h2: clamp(1.25rem, 1.02rem + 0.9vw, 1.875rem);
+  --text-h3: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem);
+  --text-body-lg: clamp(0.9375rem, 0.88rem + 0.25vw, 1.125rem);
+  --text-body: clamp(0.875rem, 0.84rem + 0.15vw, 1rem);
+  --text-caption: 0.75rem;
+  --text-micro: 0.6875rem;
+
+  /* Fluid Section & Container Spacing */
+  --space-section-y: clamp(2.5rem, 5vw, 5.5rem);
+  --space-card-pad: clamp(1rem, 2.2vw, 1.75rem);
+  --space-gap: clamp(0.75rem, 1.8vw, 1.5rem);
+  --sidebar-width: 16.5rem;
+}
+
+/* Fluid Centered Containers (% width + rem max-width ceiling for 1920px–2560px) */
+.me-container {
+  width: 92%;
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+.me-container-narrow {
+  width: 92%;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.me-workspace-container {
+  width: 100%;
+  max-width: 85rem;
+  margin-inline: auto;
+  padding-inline: clamp(0.75rem, 2.5vw, 2rem);
+}
+
+/* Full-Viewport Section Band (safe against horizontal scrollbars) */
+.me-section-full {
+  width: 100vw;
+  max-width: 100%;
+  padding-block: var(--space-section-y);
+}
+
+/* Fluid Typography Helpers */
+.me-title-hero {
+  font-size: var(--text-hero);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.me-title-h1 {
+  font-size: var(--text-h1);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.me-title-h2 {
+  font-size: var(--text-h2);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.me-title-h3 {
+  font-size: var(--text-h3);
+  line-height: 1.25;
+}
+
+/* Button Padding strictly in em (scales naturally with text size) + 44px min touch target */
+.me-btn-sm {
+  font-size: 0.8125rem;
+  padding: 0.55em 1.1em;
+  min-height: 2.75rem;
+}
+
+.me-btn-md {
+  font-size: 0.875rem;
+  padding: 0.68em 1.35em;
+  min-height: 2.75rem;
+}
+
+.me-btn-lg {
+  font-size: 0.9375rem;
+  padding: 0.78em 1.55em;
+  min-height: 3rem;
+}
+
+/* Touch-Friendly Minimum Target Utility (44px = 2.75rem) */
+.me-touch-target {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+/* Responsive Adaptive Card Surface Padding */
+.me-card-pad {
+  padding: var(--space-card-pad);
+}
+
+/* Container-Query Ready Wrapper for Dashboard Cards & Charts */
+.me-cq-card {
+  container-type: inline-size;
+}
+
+/* Responsive Grid Helpers */
+.me-grid-dashboard {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-gap);
+}
+
+@media (min-width: 768px) {
+  .me-grid-dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.me-grid-filters {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 600px) {
+  .me-grid-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .me-grid-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Ultra-Narrow 320px–359px Safeguards */
+@media (max-width: 359px) {
+  .me-container,
+  .me-container-narrow {
+    width: 94%;
+  }
+
+  .me-btn-lg {
+    font-size: 0.875rem;
+    padding: 0.72em 1.25em;
+  }
+}
+
+/* Large Desktop Refinements (1600px–2560px) */
+@media (min-width: 1600px) {
+  .me-container {
+    width: 90%;
+    max-width: 92rem;
+  }
+}

@@ -22,8 +22,8 @@ export const MarketPriceCard: React.FC<MarketPriceCardProps> = ({
   return (
     <DashboardCard variant="default" interactive className="flex flex-col justify-between">
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
             {t.dashboard.sellingCardTitle}
           </h2>
           {market && (
@@ -39,13 +39,13 @@ export const MarketPriceCard: React.FC<MarketPriceCardProps> = ({
         ) : market && market.available && market.currentPrice !== undefined ? (
           <div className="mt-5 space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#A6D2C1]">
-                  <span>
+                  <span className="break-words">
                     {t.dashboard.currentPriceLabel} · {market.marketName} ({market.district})
                   </span>
                   {market.isNearbyMarket && (
-                    <span className="rounded-md bg-[#F59E0B]/15 border border-[#FBBF24]/35 px-1.5 py-0.5 text-[11px] font-semibold text-[#FDE68A]">
+                    <span className="rounded-md bg-[#F59E0B]/15 border border-[#FBBF24]/35 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-[#FDE68A]">
                       {t.market.nearbyMarketBadge}
                     </span>
                   )}
@@ -68,8 +68,8 @@ export const MarketPriceCard: React.FC<MarketPriceCardProps> = ({
                       : 'text-[#D6F7E8]'
                   }`}
                 >
-                  {market.trendDirection === 'RISING' && <TrendingUp className="w-4 h-4" />}
-                  {market.trendDirection === 'FALLING' && <TrendingDown className="w-4 h-4" />}
+                  {market.trendDirection === 'RISING' && <TrendingUp className="w-4 h-4 shrink-0" />}
+                  {market.trendDirection === 'FALLING' && <TrendingDown className="w-4 h-4 shrink-0" />}
                   <span>
                     {t.market.trends[market.trendDirection]} (
                     {market.percentChange7d > 0 ? '+' : ''}
@@ -80,7 +80,7 @@ export const MarketPriceCard: React.FC<MarketPriceCardProps> = ({
             </div>
 
             <div className="pt-3.5 border-t border-[#5EBE97]/16">
-              <div className="flex items-center justify-between gap-2 text-xs text-[#A6D2C1]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A6D2C1]">
                 <span className="font-semibold text-[#82B3A0]">
                   {t.dashboard.suggestedWindowLabel}
                 </span>
@@ -111,7 +111,7 @@ export const MarketPriceCard: React.FC<MarketPriceCardProps> = ({
         <button
           type="button"
           onClick={onOpenMarket}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-[#5EBE97] hover:text-[#D6F7E8] transition-colors whitespace-nowrap shrink-0"
+          className="min-h-[2.75rem] inline-flex items-center gap-1 text-sm font-semibold text-[#5EBE97] hover:text-[#D6F7E8] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
         >
           <span>{t.dashboard.actionMarket}</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

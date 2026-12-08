@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /weather
+Allow: /market
+Allow: /ai-assistant
+Allow: /about
+Allow: /help
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /onboarding
+Disallow: /notifications
+Disallow: /login
+Disallow: /register
+Disallow: /api/
+
+Sitemap: /sitemap.xml

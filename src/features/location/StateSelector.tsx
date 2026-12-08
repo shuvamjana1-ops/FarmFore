@@ -74,7 +74,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full min-h-[46px] rounded-xl border px-3.5 py-2 text-left text-base flex items-center justify-between gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#5EBE97]/30 disabled:opacity-50 ${
+        className={`w-full min-h-[2.875rem] rounded-xl border px-3.5 py-2 text-left text-base flex items-center justify-between gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#5EBE97]/30 disabled:opacity-50 ${
           open
             ? 'bg-[#0B2C22] border-[#5EBE97] text-[#D6F7E8]'
             : 'bg-[#0B2C22] border-[#5EBE97]/24 text-[#D6F7E8] hover:border-[#5EBE97]/55'
@@ -115,7 +115,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
               }}
               placeholder={placeholder}
               aria-label={placeholder}
-              className="w-full bg-transparent text-sm text-[#D6F7E8] placeholder:text-[#82B3A0] focus:outline-none min-h-[34px]"
+              className="w-full bg-transparent text-sm text-[#D6F7E8] placeholder:text-[#82B3A0] focus:outline-none min-h-[2.25rem]"
             />
             {query && (
               <button
@@ -148,7 +148,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
 
             {stateMatches.length > 0 && (
               <div>
-                <div className="px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5EBE97] bg-[#071D16]/55">
+                <div className="px-3.5 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-[#5EBE97] bg-[#071D16]/55">
                   States ({stateMatches.length})
                 </div>
                 {stateMatches.map((st) => {
@@ -160,7 +160,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
                       role="option"
                       aria-selected={active}
                       onClick={() => handleSelect(st)}
-                      className={`w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                      className={`w-full min-h-[2.75rem] px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
                         active
                           ? 'bg-[#2E7D5B] font-semibold text-[#FFFFFF]'
                           : 'text-[#D6F7E8] hover:bg-[#174D38]'
@@ -168,7 +168,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
                     >
                       <span className="truncate">{st.name}</span>
                       <span
-                        className={`text-[11px] font-mono shrink-0 ${
+                        className={`text-[0.6875rem] font-mono shrink-0 ${
                           active ? 'text-[#D6F7E8]' : 'text-[#82B3A0]'
                         }`}
                       >
@@ -182,7 +182,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
 
             {utMatches.length > 0 && (
               <div>
-                <div className="px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5EBE97] bg-[#071D16]/55">
+                <div className="px-3.5 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-[#5EBE97] bg-[#071D16]/55">
                   Union Territories ({utMatches.length})
                 </div>
                 {utMatches.map((ut) => {
@@ -194,7 +194,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
                       role="option"
                       aria-selected={active}
                       onClick={() => handleSelect(ut)}
-                      className={`w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                      className={`w-full min-h-[2.75rem] px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
                         active
                           ? 'bg-[#2E7D5B] font-semibold text-[#FFFFFF]'
                           : 'text-[#D6F7E8] hover:bg-[#174D38]'
@@ -202,7 +202,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
                     >
                       <span className="truncate">{ut.name}</span>
                       <span
-                        className={`text-[11px] font-mono shrink-0 ${
+                        className={`text-[0.6875rem] font-mono shrink-0 ${
                           active ? 'text-[#D6F7E8]' : 'text-[#82B3A0]'
                         }`}
                       >

@@ -37,14 +37,14 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
 
   return (
     <article
-      className={`rounded-2xl border p-5 transition-colors ${
+      className={`rounded-2xl border me-card-pad transition-colors ${
         notification.readStatus
           ? 'bg-[#0E3B2E]/75 border-[#5EBE97]/14 opacity-80'
           : 'me-card border-[#5EBE97]/35'
       }`}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-3.5 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3.5 sm:gap-4">
+        <div className="flex items-start gap-3 sm:gap-3.5 min-w-0">
           <div
             className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${severityMeta.box}`}
           >
@@ -76,10 +76,10 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
                 </>
               )}
             </div>
-            <h2 className="mt-1.5 font-display text-base sm:text-lg font-bold text-[#D6F7E8]">
+            <h2 className="mt-1.5 font-display text-base sm:text-lg font-bold text-[#D6F7E8] break-words">
               {notification.title}
             </h2>
-            <p className="mt-1 text-sm sm:text-base text-[#A6D2C1] leading-relaxed">
+            <p className="mt-1 text-sm sm:text-base text-[#A6D2C1] leading-relaxed break-words">
               {notification.message}
             </p>
           </div>
@@ -89,7 +89,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
           <button
             type="button"
             onClick={() => onMarkRead(notification.id)}
-            className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-xl border border-[#5EBE97]/28 bg-[#0E3B2E] text-xs font-semibold text-[#D6F7E8] hover:bg-[#2E7D5B] hover:border-[#5EBE97] transition-colors whitespace-nowrap shrink-0"
+            className="me-btn-sm self-start sm:self-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#5EBE97]/28 bg-[#0E3B2E] font-semibold text-[#D6F7E8] hover:bg-[#2E7D5B] hover:border-[#5EBE97] transition-colors whitespace-nowrap shrink-0"
           >
             <Check className="w-3.5 h-3.5 text-[#5EBE97]" aria-hidden="true" />
             <span>{t.notifications.markRead}</span>

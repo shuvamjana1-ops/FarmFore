@@ -45,7 +45,7 @@ export const LocationSelector: React.FC<LocationSelectorProps> = ({
             <strong className="text-[#D6F7E8]">{value.country || 'India'}</strong>
           </span>
         </div>
-        <span className="text-[11px] text-[#82B3A0] font-mono tabular-nums">
+        <span className="text-[0.6875rem] text-[#82B3A0] font-mono tabular-nums">
           LGD {metadata.lastUpdated} · {metadata.counts.states} States,{' '}
           {metadata.counts.unionTerritories} UTs, {metadata.counts.districts} Districts
         </span>
@@ -154,7 +154,7 @@ export const LocationSelector: React.FC<LocationSelectorProps> = ({
               value={value.village || ''}
               onChange={(e) => onChange({ ...value, village: e.target.value })}
               placeholder={labels.villagePlaceholder}
-              className="w-full min-h-[46px] rounded-xl me-input px-3.5 py-2.5 text-base"
+              className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
             />
           </div>
 
@@ -175,7 +175,7 @@ export const LocationSelector: React.FC<LocationSelectorProps> = ({
                 onChange({ ...value, pinCode: e.target.value.replace(/[^0-9]/g, '').slice(0, 6) })
               }
               placeholder={labels.pinCodePlaceholder}
-              className="w-full min-h-[46px] rounded-xl me-input px-3.5 py-2.5 text-base font-mono tabular-nums"
+              className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base font-mono tabular-nums"
             />
           </div>
         </div>

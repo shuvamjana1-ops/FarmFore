@@ -20,17 +20,17 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   const unreadCount = notifications.filter((n) => !n.readStatus).length;
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 w-full max-w-4xl">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#D6F7E8]">
+        <div className="min-w-0">
+          <h1 className="font-display me-title-h1 font-bold text-[#D6F7E8]">
             {t.notifications.title}
           </h1>
           <p className="mt-1 text-sm sm:text-base text-[#A6D2C1]">{t.notifications.subtitle}</p>
         </div>
 
         {unreadCount > 0 && (
-          <SecondaryButton size="md" onClick={onMarkAllRead}>
+          <SecondaryButton size="md" onClick={onMarkAllRead} className="self-start sm:self-auto">
             <CheckCheck className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
             <span>{t.notifications.markAllRead}</span>
           </SecondaryButton>

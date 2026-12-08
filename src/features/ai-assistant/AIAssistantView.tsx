@@ -3,6 +3,7 @@ import { Loader2, MessageSquareText, Send, Trash2 } from 'lucide-react';
 import { AIChatBubble } from '../../components/assistant/AIChatBubble';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { DashboardCard, PrimaryButton, SecondaryButton } from '../../components/ui';
+import { useToast } from '../../context/ToastContext';
 import { useI18n } from '../../hooks/useI18n';
 import { formatFullIndianLocation } from '../location/locationService';
 import {
@@ -43,6 +44,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   market,
 }) => {
   const { t, language } = useI18n();
+  const toast = useToast();
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [loading, setLoading] = useState(false);
@@ -101,8 +103,14 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
           providerLabel,
         },
       ]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to get AI advice.');
+      toast.success('Your farming recommendation is ready.');
+    } catch {
+      const friendly = 'FarmFore AI is temporarily unavailable. Please try again.';
+      setError(friendly);
+      toast.error(friendly, {
+        actionLabel: 'Retry',
+        onAction: () => void handleAsk(clean),
+      });
     } finally {
       setLoading(false);
     }
@@ -114,10 +122,10 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 w-full max-w-4xl">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#D6F7E8]">
+        <div className="min-w-0">
+          <h1 className="font-display me-title-h1 font-bold text-[#D6F7E8]">
             {t.assistant.title}
           </h1>
           <p className="mt-1 text-sm sm:text-base text-[#A6D2C1]">{t.assistant.subtitle}</p>
@@ -193,7 +201,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               type="button"
               disabled={loading}
               onClick={() => void handleAsk(prompt)}
-              className="min-h-[48px] text-left px-4 py-3 rounded-xl border border-[#5EBE97]/22 bg-[#0E3B2E] text-sm font-medium text-[#D6F7E8] hover:bg-[#174D38] hover:border-[#5EBE97]/55 disabled:opacity-50 transition-colors"
+              className="min-h-[3rem] text-left px-[1em] py-[0.75em] rounded-xl border border-[#5EBE97]/22 bg-[#0E3B2E] text-sm font-medium text-[#D6F7E8] hover:bg-[#174D38] hover:border-[#5EBE97]/55 disabled:opacity-50 transition-colors"
             >
               {prompt}
             </button>
@@ -204,7 +212,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       {/* Conversation Thread */}
       <DashboardCard
         variant="deep"
-        className="min-h-[300px] flex flex-col justify-between gap-5"
+        className="min-h-[18.75rem] flex flex-col justify-between gap-5"
       >
         <div className="space-y-4">
           {turns.length === 0 && !loading && (
@@ -247,7 +255,10 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
 
         {/* Input Form */}
         <div className="space-y-3 pt-4 border-t border-[#5EBE97]/16">
-          <form onSubmit={handleSubmit} className="flex items-center gap-2.5">
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col min-[400px]:flex-row items-stretch min-[400px]:items-center gap-2.5"
+          >
             <label htmlFor="ai-question-input" className="sr-only">
               {t.assistant.placeholder}
             </label>
@@ -257,7 +268,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder={t.assistant.placeholder}
-              className="flex-1 min-h-[48px] rounded-xl me-input px-4 py-2.5 text-base"
+              className="flex-1 min-w-0 min-h-[3rem] rounded-xl me-input px-4 py-2.5 text-base"
             />
             <PrimaryButton type="submit" size="lg" disabled={loading || !question.trim()}>
               <Send className="w-4 h-4" aria-hidden="true" />

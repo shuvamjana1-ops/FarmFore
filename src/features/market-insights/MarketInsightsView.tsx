@@ -97,15 +97,15 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
       .join(' L ')} L ${coords[coords.length - 1].x.toFixed(1)},${height - padY} Z`;
 
     return (
-      <div className="mt-4 rounded-xl bg-[#0E3B2E] border border-[#5EBE97]/18 p-4">
+      <div className="mt-4 rounded-xl bg-[#0E3B2E] border border-[#5EBE97]/18 p-3 sm:p-4">
         <div className="w-full overflow-x-auto">
-          <div className="min-w-[460px]">
+          <div className="min-w-[20rem] w-full">
             <svg
               viewBox={`0 0 ${width} ${height}`}
               preserveAspectRatio="none"
               role="img"
               aria-label={t.market.trendHeading}
-              className="w-full h-40 block"
+              className="w-full h-36 sm:h-40 block"
             >
               <defs>
                 <linearGradient id="meMarketArea" x1="0" y1="0" x2="0" y2="1">
@@ -140,15 +140,15 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
             </svg>
 
             <div
-              className="mt-2.5 grid gap-1 text-xs text-[#A6D2C1] font-mono tabular-nums"
+              className="mt-2.5 grid gap-1 text-[0.6875rem] sm:text-xs text-[#A6D2C1] font-mono tabular-nums"
               style={{ gridTemplateColumns: `repeat(${pts.length}, minmax(0, 1fr))` }}
             >
               {pts.map((pt) => (
-                <div key={pt.date} className="text-center">
-                  <p className="font-semibold text-[#D6F7E8]">
+                <div key={pt.date} className="text-center min-w-0">
+                  <p className="font-semibold text-[#D6F7E8] truncate">
                     {formatCurrencyINR(pt.price, language)}
                   </p>
-                  <p className="text-[11px] text-[#82B3A0]">
+                  <p className="text-[0.625rem] sm:text-[0.6875rem] text-[#82B3A0] truncate">
                     {formatDayMonth(pt.date, language)}
                   </p>
                 </div>
@@ -163,8 +163,8 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#D6F7E8]">
+        <div className="min-w-0">
+          <h1 className="font-display me-title-h1 font-bold text-[#D6F7E8]">
             {t.market.title}
           </h1>
           <p className="mt-1 text-sm sm:text-base text-[#A6D2C1]">{t.market.subtitle}</p>
@@ -173,13 +173,14 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
         <SecondaryButton
           size="sm"
           onClick={() => onChangeMode(marketMode === 'unavailable' ? 'auto' : 'unavailable')}
+          className="self-start sm:self-auto"
         >
           {marketMode === 'unavailable' ? t.market.tryDemoSwitch : t.market.testUnavailableSwitch}
         </SecondaryButton>
       </div>
 
       {/* Filters: Crop, Cascading State/UT -> District, Market */}
-      <DashboardCard variant="deep" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <DashboardCard variant="deep" className="me-grid-filters">
         <div>
           <label
             htmlFor="market-crop-select"
@@ -191,7 +192,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
             id="market-crop-select"
             value={selectedCrop}
             onChange={(e) => onSelectCrop(e.target.value)}
-            className="w-full min-h-[46px] rounded-xl me-input px-3.5 py-2 text-base"
+            className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2 text-base"
           >
             {SUPPORTED_CROPS.map((crop) => (
               <option key={crop} value={crop} className="bg-[#0E3B2E] text-[#D6F7E8]">
@@ -234,7 +235,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
             value={selectedMarket}
             disabled={!estimate?.available || estimate.comparisons.length === 0}
             onChange={(e) => onSelectMarket(e.target.value)}
-            className="w-full min-h-[46px] rounded-xl me-input pl-3.5 pr-8 py-2 text-base truncate disabled:opacity-50"
+            className="w-full min-h-[2.875rem] rounded-xl me-input pl-3.5 pr-8 py-2 text-base truncate disabled:opacity-50"
           >
             {comparisonSummary.sortedMarkets.map((m) => (
               <option
@@ -278,20 +279,20 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
       ) : (
         <>
           {/* Observed Price vs Selling Window Estimate */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <DashboardCard className="lg:col-span-6">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
+            <DashboardCard className="md:col-span-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+                <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
                   {t.market.observedHeading}
                 </h2>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {estimate.isNearbyMarket ? (
-                    <span className="rounded-md bg-[#F59E0B]/15 border border-[#FBBF24]/35 px-2 py-0.5 text-[11px] font-semibold text-[#FDE68A]">
+                    <span className="rounded-md bg-[#F59E0B]/15 border border-[#FBBF24]/35 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#FDE68A]">
                       {t.market.nearbyMarketBadge}
                     </span>
                   ) : (
                     selectedDistrict && (
-                      <span className="rounded-md bg-[#5EBE97]/15 border border-[#5EBE97]/35 px-2 py-0.5 text-[11px] font-semibold text-[#5EBE97]">
+                      <span className="rounded-md bg-[#5EBE97]/15 border border-[#5EBE97]/35 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#5EBE97]">
                         {t.market.selectedDistrictBadge}
                       </span>
                     )
@@ -306,31 +307,31 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
               <p className="mt-4 font-mono text-3xl sm:text-4xl font-bold text-[#5EBE97] tabular-nums">
                 {formatCurrencyINR(estimate.currentPrice || 0, language)}
               </p>
-              <p className="mt-1 text-sm text-[#A6D2C1]">
+              <p className="mt-1 text-sm text-[#A6D2C1] break-words">
                 {estimate.unit || t.market.perQuintal} · {estimate.marketName}, {estimate.district}
                 {estimate.state ? `, ${estimate.state}` : ''}
               </p>
 
               {/* Min / Modal / Max Price Breakdown */}
               {(estimate.minPrice !== undefined || estimate.maxPrice !== undefined) && (
-                <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-xl bg-[#0E3B2E] border border-[#5EBE97]/18 p-3.5">
-                  <div>
-                    <p className="text-[11px] text-[#82B3A0]">{t.market.minPriceLabel}</p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-[#D6F7E8] tabular-nums">
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5 rounded-xl bg-[#0E3B2E] border border-[#5EBE97]/18 p-3 sm:p-3.5">
+                  <div className="min-w-0">
+                    <p className="text-[0.6875rem] text-[#82B3A0] truncate">{t.market.minPriceLabel}</p>
+                    <p className="mt-0.5 font-mono text-xs sm:text-sm font-semibold text-[#D6F7E8] tabular-nums truncate">
                       {estimate.minPrice !== undefined
                         ? formatCurrencyINR(estimate.minPrice, language)
                         : '—'}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[11px] text-[#82B3A0]">{t.market.modalPriceLabel}</p>
-                    <p className="mt-0.5 font-mono text-sm font-bold text-[#5EBE97] tabular-nums">
+                  <div className="min-w-0">
+                    <p className="text-[0.6875rem] text-[#82B3A0] truncate">{t.market.modalPriceLabel}</p>
+                    <p className="mt-0.5 font-mono text-xs sm:text-sm font-bold text-[#5EBE97] tabular-nums truncate">
                       {formatCurrencyINR(estimate.currentPrice ?? 0, language)}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[11px] text-[#82B3A0]">{t.market.maxPriceLabel}</p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-[#D6F7E8] tabular-nums">
+                  <div className="min-w-0">
+                    <p className="text-[0.6875rem] text-[#82B3A0] truncate">{t.market.maxPriceLabel}</p>
+                    <p className="mt-0.5 font-mono text-xs sm:text-sm font-semibold text-[#D6F7E8] tabular-nums truncate">
                       {estimate.maxPrice !== undefined
                         ? formatCurrencyINR(estimate.maxPrice, language)
                         : '—'}
@@ -343,30 +344,30 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                 {estimate.variety && (
                   <div className="flex justify-between gap-4">
                     <dt className="text-[#82B3A0]">{t.market.varietyLabel}</dt>
-                    <dd className="font-medium text-[#D6F7E8]">{estimate.variety}</dd>
+                    <dd className="font-medium text-[#D6F7E8] text-right">{estimate.variety}</dd>
                   </div>
                 )}
                 <div className="flex justify-between gap-4">
                   <dt className="text-[#82B3A0]">{t.market.sourceLabel}</dt>
-                  <dd className="font-medium text-[#D6F7E8]">{estimate.source}</dd>
+                  <dd className="font-medium text-[#D6F7E8] text-right">{estimate.source}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-[#82B3A0]">{t.market.observedAtLabel}</dt>
-                  <dd className="font-mono tabular-nums text-[#D6F7E8]">
+                  <dd className="font-mono tabular-nums text-[#D6F7E8] text-right">
                     {estimate.observedAt ? formatShortDate(estimate.observedAt, language) : '—'}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-[#82B3A0]">{t.market.freshnessLabel}</dt>
-                  <dd className="font-medium text-[#D6F7E8]">{freshnessText}</dd>
+                  <dd className="font-medium text-[#D6F7E8] text-right">{freshnessText}</dd>
                 </div>
               </dl>
             </DashboardCard>
 
-            <DashboardCard className="lg:col-span-6 flex flex-col justify-between">
+            <DashboardCard className="md:col-span-6 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
                     {t.market.estimateHeading}
                   </h2>
                   <span className="text-xs font-semibold text-[#5EBE97]">
@@ -433,10 +434,10 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
             </DashboardCard>
           )}
 
-          {/* Market Comparison Table */}
+          {/* Market Comparison: Stacked Cards on Mobile (<768px) & Table on Tablet/Desktop (>=768px) */}
           <DashboardCard variant="deep">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+              <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
                 {t.market.comparisonHeading}
               </h2>
               {comparisonSummary.nearbyDistrictCount > 0 && (
@@ -446,16 +447,73 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                 </span>
               )}
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Stacked Mandi Cards (<768px) */}
+            <div className="md:hidden space-y-2.5">
+              {comparisonSummary.sortedMarkets.map((m) => {
+                const isSelected = m.marketName === estimate.marketName;
+                return (
+                  <button
+                    key={`card-${m.id}`}
+                    type="button"
+                    onClick={() => onSelectMarket(m.marketName)}
+                    className={`w-full text-left rounded-xl border p-3.5 transition-colors ${
+                      isSelected
+                        ? 'bg-[#2E7D5B]/28 border-[#5EBE97]/55'
+                        : 'bg-[#174D38]/70 border-[#5EBE97]/18 hover:border-[#5EBE97]/45'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-sm text-[#D6F7E8] break-words">
+                            {m.marketName}
+                          </span>
+                          {m.isNearbyMarket && (
+                            <span className="rounded bg-[#F59E0B]/15 border border-[#FBBF24]/35 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[#FDE68A]">
+                              {t.market.nearbyMarketBadge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-[#A6D2C1]">
+                          {m.district}, {m.state}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-mono text-base font-bold text-[#5EBE97] tabular-nums">
+                          {formatCurrencyINR(m.modalPrice ?? m.price, language)}
+                        </p>
+                        <p className="text-[0.625rem] text-[#82B3A0]">{t.market.modalPriceLabel}</p>
+                      </div>
+                    </div>
+
+                    {(m.variety || (m.minPrice !== undefined && m.maxPrice !== undefined)) && (
+                      <div className="mt-2.5 pt-2.5 border-t border-[#5EBE97]/14 flex flex-wrap items-center justify-between gap-2 text-xs text-[#A6D2C1]">
+                        {m.variety && <span>{m.variety}</span>}
+                        {m.minPrice !== undefined && m.maxPrice !== undefined && (
+                          <span className="font-mono tabular-nums text-[#82B3A0]">
+                            {formatCurrencyINR(m.minPrice, language)} –{' '}
+                            {formatCurrencyINR(m.maxPrice, language)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tablet & Desktop Comparison Table (>=768px) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#5EBE97]/20 text-xs text-[#82B3A0]">
                     <th className="py-2.5 pr-4 font-semibold">{t.market.marketSelectLabel}</th>
                     <th className="py-2.5 pr-4 font-semibold">{t.onboarding.districtLabel}</th>
-                    <th className="py-2.5 pr-4 font-semibold hidden sm:table-cell">
+                    <th className="py-2.5 pr-4 font-semibold">
                       {t.market.varietyLabel}
                     </th>
-                    <th className="py-2.5 pr-4 text-right font-semibold hidden md:table-cell">
+                    <th className="py-2.5 pr-4 text-right font-semibold">
                       {t.market.minPriceLabel} / {t.market.maxPriceLabel}
                     </th>
                     <th className="py-2.5 text-right font-semibold">
@@ -485,7 +543,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                               {m.marketName}
                             </button>
                             {m.isNearbyMarket && (
-                              <span className="rounded bg-[#F59E0B]/15 border border-[#FBBF24]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#FDE68A]">
+                              <span className="rounded bg-[#F59E0B]/15 border border-[#FBBF24]/35 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[#FDE68A]">
                                 {t.market.nearbyMarketBadge}
                               </span>
                             )}
@@ -494,10 +552,10 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                         <td className="py-3 pr-4 text-[#A6D2C1]">
                           {m.district}, {m.state}
                         </td>
-                        <td className="py-3 pr-4 text-[#A6D2C1] hidden sm:table-cell">
+                        <td className="py-3 pr-4 text-[#A6D2C1]">
                           {m.variety || '—'}
                         </td>
-                        <td className="py-3 pr-4 text-right font-mono text-xs text-[#A6D2C1] tabular-nums hidden md:table-cell">
+                        <td className="py-3 pr-4 text-right font-mono text-xs text-[#A6D2C1] tabular-nums">
                           {m.minPrice !== undefined && m.maxPrice !== undefined
                             ? `${formatCurrencyINR(m.minPrice, language)} – ${formatCurrencyINR(
                                 m.maxPrice,

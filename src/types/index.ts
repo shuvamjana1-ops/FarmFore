@@ -296,10 +296,17 @@ export interface ServerConfigStatus {
 
 export type AppRoute =
   | 'landing'
-  | 'auth'
+  | 'login'
+  | 'register'
   | 'onboarding'
   | 'dashboard'
   | 'weather'
   | 'market'
   | 'assistant'
-  | 'notifications';
+  | 'notifications'
+  | 'about'
+  | 'help'
+  | 'contact'
+  | 'privacy'
+  | 'terms'
+  | 'not-found';

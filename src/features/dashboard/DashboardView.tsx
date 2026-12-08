@@ -86,17 +86,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* A. Welcome & Farm Context Header */}
       <DashboardCard variant="deep">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0">
             <p className="text-sm font-medium text-[#5EBE97]">
               {t.dashboard.welcome}, {farmer.name}
             </p>
-            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#D6F7E8]">
+            <h1 className="mt-1 font-display me-title-h1 font-bold text-[#D6F7E8] break-words">
               {farm.cropName}
             </h1>
             <p className="mt-2 inline-flex items-start gap-1.5 text-sm font-medium text-[#D6F7E8]">
               <MapPin className="w-4 h-4 text-[#5EBE97] shrink-0 mt-0.5" aria-hidden="true" />
-              <span>
+              <span className="break-words">
                 {t.dashboard.farmLocation}:{' '}
                 {formatFullIndianLocation({
                   village: farmer.village,
@@ -140,17 +140,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <SecondaryButton size="md" onClick={() => onNavigate('onboarding')}>
-              <MapPin className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
+            <SecondaryButton
+              size="md"
+              onClick={() => onNavigate('onboarding')}
+              className="flex-1 sm:flex-initial"
+            >
+              <MapPin className="w-4 h-4 text-[#5EBE97] shrink-0" aria-hidden="true" />
               <span>{t.dashboard.changeLocationBtn}</span>
             </SecondaryButton>
-            <SecondaryButton size="md" onClick={() => onNavigate('onboarding')}>
-              <Edit3 className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
+            <SecondaryButton
+              size="md"
+              onClick={() => onNavigate('onboarding')}
+              className="flex-1 sm:flex-initial"
+            >
+              <Edit3 className="w-4 h-4 text-[#5EBE97] shrink-0" aria-hidden="true" />
               <span>{t.dashboard.editFarmBtn}</span>
             </SecondaryButton>
-            <PrimaryButton size="md" onClick={onRefreshAll} disabled={loadingData}>
+            <PrimaryButton
+              size="md"
+              onClick={onRefreshAll}
+              disabled={loadingData}
+              className="w-full min-[420px]:w-auto"
+            >
               <RefreshCw
-                className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 shrink-0 ${loadingData ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span>{t.dashboard.refreshBtn}</span>
@@ -159,8 +172,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </DashboardCard>
 
-      {/* Primary 2x2 Decision Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Primary 2x2 Decision Grid (1 col mobile, 2 cols tablet & desktop) */}
+      <div className="me-grid-dashboard">
         <WeatherCard
           weather={weather}
           weatherError={weatherError}
@@ -189,12 +202,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           className="border-[#5EBE97]/30 flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-[#174D38] border border-[#5EBE97]/30 flex items-center justify-center text-[#5EBE97] shrink-0">
                   <Sprout className="w-5 h-5" aria-hidden="true" />
                 </span>
-                <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+                <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
                   {t.dashboard.aiTipCardTitle}
                 </h2>
               </div>
@@ -207,21 +220,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span>{t.assistant.thinking}</span>
               </div>
             ) : tipError ? (
-              <p className="mt-4 text-sm text-[#FECACA] leading-relaxed">
+              <p className="mt-4 text-sm text-[#FECACA] leading-relaxed break-words">
                 {t.assistant.errorPrefix} {tipError}
               </p>
             ) : (
-              <p className="mt-4 text-base text-[#D6F7E8] leading-relaxed">
+              <p className="mt-4 text-sm sm:text-base text-[#D6F7E8] leading-relaxed break-words">
                 {dailyTip?.recommendation}
               </p>
             )}
           </div>
 
-          <div className="mt-6 pt-4 border-t border-[#5EBE97]/18 flex flex-wrap items-center gap-3">
-            <PrimaryButton size="md" onClick={() => onNavigate('assistant')}>
+          <div className="mt-6 pt-4 border-t border-[#5EBE97]/18 flex flex-wrap items-center gap-2.5">
+            <PrimaryButton
+              size="md"
+              onClick={() => onNavigate('assistant')}
+              className="flex-1 min-[380px]:flex-initial"
+            >
               {t.dashboard.askAiBtn}
             </PrimaryButton>
-            <SecondaryButton size="md" onClick={onRefreshTip} disabled={loadingTip}>
+            <SecondaryButton
+              size="md"
+              onClick={onRefreshTip}
+              disabled={loadingTip}
+              className="flex-1 min-[380px]:flex-initial"
+            >
               {t.dashboard.getFreshTipBtn}
             </SecondaryButton>
           </div>
@@ -237,33 +259,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('weather')}
-            className="min-h-[48px] px-4 py-3 rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
+            className="min-h-[3rem] px-[1em] py-[0.75em] rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
           >
-            <span>{t.dashboard.actionWeather}</span>
+            <span className="truncate">{t.dashboard.actionWeather}</span>
             <ArrowRight className="w-4 h-4 text-[#5EBE97] shrink-0" />
           </button>
           <button
             type="button"
             onClick={() => onNavigate('market')}
-            className="min-h-[48px] px-4 py-3 rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
+            className="min-h-[3rem] px-[1em] py-[0.75em] rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
           >
-            <span>{t.dashboard.actionMarket}</span>
+            <span className="truncate">{t.dashboard.actionMarket}</span>
             <ArrowRight className="w-4 h-4 text-[#5EBE97] shrink-0" />
           </button>
           <button
             type="button"
             onClick={() => onNavigate('assistant')}
-            className="min-h-[48px] px-4 py-3 rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
+            className="min-h-[3rem] px-[1em] py-[0.75em] rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
           >
-            <span>{t.dashboard.actionAssistant}</span>
+            <span className="truncate">{t.dashboard.actionAssistant}</span>
             <ArrowRight className="w-4 h-4 text-[#5EBE97] shrink-0" />
           </button>
           <button
             type="button"
             onClick={() => onNavigate('onboarding')}
-            className="min-h-[48px] px-4 py-3 rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
+            className="min-h-[3rem] px-[1em] py-[0.75em] rounded-xl border border-[#5EBE97]/20 bg-[#174D38]/75 text-left text-sm font-semibold text-[#D6F7E8] hover:border-[#5EBE97]/55 hover:bg-[#2E7D5B]/45 transition-colors flex items-center justify-between gap-2"
           >
-            <span>{t.dashboard.actionUpdateCrop}</span>
+            <span className="truncate">{t.dashboard.actionUpdateCrop}</span>
             <ArrowRight className="w-4 h-4 text-[#5EBE97] shrink-0" />
           </button>
         </div>

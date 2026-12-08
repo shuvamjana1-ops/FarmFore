@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="meBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E3B2E" />
+      <stop offset="100%" stop-color="#071D16" />
+    </linearGradient>
+    <linearGradient id="meLeaf" x1="140" y1="350" x2="380" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E7D5B" />
+      <stop offset="55%" stop-color="#5EBE97" />
+      <stop offset="100%" stop-color="#D6F7E8" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#meBg)" />
+  <rect x="16" y="16" width="480" height="480" rx="100" stroke="#5EBE97" stroke-opacity="0.32" stroke-width="10" />
+  <!-- Geometric Agricultural Leaf -->
+  <path
+    d="M144 344C144 218 228 134 368 122C360 258 282 344 166 352L144 344Z"
+    fill="url(#meLeaf)"
+  />
+  <!-- Leaf Central Vein / Upward Growth Stem -->
+  <path
+    d="M148 368C194 316 254 256 334 196"
+    stroke="#071D16"
+    stroke-width="22"
+    stroke-linecap="round"
+  />
+  <!-- Subtle Growth Horizon Bars -->
+  <path d="M148 396H364" stroke="#5EBE97" stroke-width="20" stroke-linecap="round" />
+  <path d="M214 432H364" stroke="#2E7D5B" stroke-width="16" stroke-linecap="round" />
+</svg>

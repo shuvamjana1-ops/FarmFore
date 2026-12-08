@@ -11,9 +11,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const SIZE_MAP: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'min-h-[38px] px-3.5 py-2 text-xs',
-  md: 'min-h-[44px] px-5 py-2.5 text-sm',
-  lg: 'min-h-[50px] px-6 py-3 text-base',
+  sm: 'me-btn-sm',
+  md: 'me-btn-md',
+  lg: 'me-btn-lg',
 };
 
 export const PrimaryButton: React.FC<ButtonProps> = ({
@@ -78,7 +78,7 @@ export const DashboardCard: React.FC<DashboardCardProps> = ({
 
   return (
     <Component
-      className={`rounded-2xl p-5 sm:p-6 ${surfaceClass} ${interactive ? 'me-card-interactive' : ''} ${className}`}
+      className={`rounded-2xl me-card-pad min-w-0 ${surfaceClass} ${interactive ? 'me-card-interactive' : ''} ${className}`}
       {...props}
     >
       {children}
@@ -299,7 +299,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}
-        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border text-left text-sm flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] ${
+        className={`w-full min-h-[2.875rem] px-3.5 py-2.5 rounded-xl border text-left text-sm flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] ${
           disabled
             ? 'bg-[#0B2C22]/50 border-[#5EBE97]/12 text-[#82B3A0]/70 cursor-not-allowed'
             : open
@@ -376,7 +376,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                       setOpen(false);
                       setQuery('');
                     }}
-                    className={`w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                    className={`w-full min-h-[2.75rem] px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
                       isSelected
                         ? 'bg-[#2E7D5B] text-[#FFFFFF] font-semibold'
                         : 'text-[#D6F7E8] hover:bg-[#174D38]'

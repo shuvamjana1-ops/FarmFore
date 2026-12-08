@@ -1,10 +1,12 @@
 import 'dotenv/config';
 import express from 'express';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { isKnownAppPath } from './src/utils/routing';
 import type {
   AIRecommendation,
   ChatHistoryTurn,
@@ -980,14 +982,97 @@ async function startServer() {
     res.json(demoRec);
   });
 
+  // Dynamic SEO endpoints (robots.txt and sitemap.xml)
+  const getSiteOrigin = (req: express.Request): string => {
+    const envUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    if (envUrl) return envUrl;
+    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'http';
+    const host = req.get('host') || `localhost:${PORT}`;
+    return `${proto}://${host}`;
+  };
+
+  app.get('/robots.txt', (req, res) => {
+    const origin = getSiteOrigin(req);
+    res.type('text/plain; charset=utf-8').send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Allow: /weather',
+        'Allow: /market',
+        'Allow: /ai-assistant',
+        'Allow: /about',
+        'Allow: /help',
+        'Allow: /contact',
+        'Allow: /privacy',
+        'Allow: /terms',
+        'Disallow: /dashboard',
+        'Disallow: /profile',
+        'Disallow: /onboarding',
+        'Disallow: /notifications',
+        'Disallow: /login',
+        'Disallow: /register',
+        'Disallow: /api/',
+        '',
+        `Sitemap: ${origin}/sitemap.xml`,
+      ].join('\n')
+    );
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    const origin = getSiteOrigin(req);
+    const today = new Date().toISOString().slice(0, 10);
+    const publicPaths = [
+      { path: '/', priority: '1.0', freq: 'weekly' },
+      { path: '/weather', priority: '0.9', freq: 'daily' },
+      { path: '/market', priority: '0.9', freq: 'daily' },
+      { path: '/ai-assistant', priority: '0.9', freq: 'weekly' },
+      { path: '/about', priority: '0.6', freq: 'monthly' },
+      { path: '/help', priority: '0.6', freq: 'monthly' },
+      { path: '/contact', priority: '0.5', freq: 'monthly' },
+      { path: '/privacy', priority: '0.4', freq: 'yearly' },
+      { path: '/terms', priority: '0.4', freq: 'yearly' },
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${publicPaths
+      .map(
+        (item) =>
+          `  <url>\n    <loc>${origin}${item.path}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${item.freq}</changefreq>\n    <priority>${item.priority}</priority>\n  </url>`
+      )
+      .join('\n')}\n</urlset>\n`;
+    res.type('application/xml; charset=utf-8').send(xml);
+  });
+
+  // Unknown API endpoints return JSON 404
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  const isAssetOrInternalPath = (reqPath: string): boolean => {
+    if (
+      reqPath.startsWith('/@') ||
+      reqPath.startsWith('/src/') ||
+      reqPath.startsWith('/node_modules/') ||
+      reqPath.startsWith('/assets/') ||
+      reqPath.startsWith('/__vite') ||
+      reqPath.startsWith('/dev-sw') ||
+      reqPath.startsWith('/workbox-') ||
+      reqPath === '/sw.js' ||
+      reqPath === '/registerSW.js' ||
+      reqPath === '/manifest.webmanifest'
+    ) {
+      return true;
+    }
+    return /\.[a-z0-9]{2,8}$/i.test(reqPath);
+  };
+
   const httpServer = http.createServer(app);
 
   // Mount Vite middleware in development or serve production build in dist/
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    app.get('*', (req, res) => {
+      const status = isKnownAppPath(req.path) ? 200 : 404;
+      res.status(status).sendFile(path.join(distPath, 'index.html'));
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
@@ -1047,6 +1132,23 @@ export class ErrorOverlay extends HTMLElement {}
 `);
       });
     }
+
+    // Serve real HTTP 404 status for unknown non-asset page routes while rendering the SPA 404 UI
+    app.get('*', async (req, res, next) => {
+      if (isAssetOrInternalPath(req.path) || isKnownAppPath(req.path)) {
+        next();
+        return;
+      }
+      try {
+        const indexPath = path.resolve(__dirname, 'index.html');
+        const template = fs.readFileSync(indexPath, 'utf-8');
+        const html = await vite.transformIndexHtml(req.originalUrl, template);
+        res.status(404).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   }
 

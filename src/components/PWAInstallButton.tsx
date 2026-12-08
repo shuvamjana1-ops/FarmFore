@@ -17,7 +17,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center justify-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#5EBE97]/30 bg-[#174D38]/90 text-sm font-medium text-[#D6F7E8] hover:bg-[#2E7D5B]/60 hover:border-[#5EBE97]/60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97]"
+        className="me-btn-sm inline-flex items-center justify-center gap-2 rounded-xl border border-[#5EBE97]/30 bg-[#174D38]/90 font-medium text-[#D6F7E8] hover:bg-[#2E7D5B]/60 hover:border-[#5EBE97]/60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97]"
       >
         <Download className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
         <span>{t.pwa.installApp}</span>
@@ -31,7 +31,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center justify-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#5EBE97]/28 bg-[#174D38]/90 text-sm font-medium text-[#D6F7E8] hover:bg-[#2E7D5B]/60 transition-colors whitespace-nowrap shrink-0"
+          className="me-btn-sm inline-flex items-center justify-center gap-2 rounded-xl border border-[#5EBE97]/28 bg-[#174D38]/90 font-medium text-[#D6F7E8] hover:bg-[#2E7D5B]/60 transition-colors whitespace-nowrap shrink-0"
         >
           <Download className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
           <span>{t.pwa.installIOS}</span>
@@ -53,7 +53,7 @@ export const PWAInstallButton: React.FC = () => {
                   type="button"
                   aria-label={t.pwa.close}
                   onClick={() => setShowIOSGuide(false)}
-                  className="p-2 rounded-lg text-[#A6D2C1] hover:bg-[#174D38] hover:text-[#D6F7E8]"
+                  className="me-touch-target inline-flex items-center justify-center rounded-lg text-[#A6D2C1] hover:bg-[#174D38] hover:text-[#D6F7E8]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -65,7 +65,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full min-h-[44px] rounded-xl bg-[#2E7D5B] text-[#F2FDF8] text-sm font-semibold hover:bg-[#5EBE97] hover:text-[#071D16] transition-colors"
+                className="mt-5 w-full me-btn-md rounded-xl bg-[#2E7D5B] text-[#F2FDF8] font-semibold hover:bg-[#5EBE97] hover:text-[#071D16] transition-colors"
               >
                 {t.pwa.close}
               </button>

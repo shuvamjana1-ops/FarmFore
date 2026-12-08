@@ -3,25 +3,67 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FarmFore — AI Farming Intelligence Platform</title>
+    <script>
+      window.addEventListener(
+        'error',
+        function (event) {
+          var src = (event && event.filename) || '';
+          var stack = (event && event.error && event.error.stack) || '';
+          if (
+            src.indexOf('chrome-extension://') === 0 ||
+            (stack.indexOf('chrome-extension://') !== -1 && stack.indexOf('/src/') === -1)
+          ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    </script>
+    <title>FarmFore | AI-Powered Smart Farming Platform</title>
     <meta
       name="description"
-      content="Mobile-first agricultural decision-support platform helping smallholder farmers manage weather risks, discover better selling windows, and get simple farming advice in English, Bengali, and Hindi."
+      content="FarmFore is an AI-powered smart farming platform helping farmers monitor weather risks, understand local market prices, and receive actionable farming advice in their language."
     />
-    <meta property="og:title" content="FarmFore — AI Farming Intelligence Platform" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:site_name" content="FarmFore" />
+    <meta property="og:title" content="FarmFore | AI-Powered Smart Farming Platform" />
     <meta
       property="og:description"
-      content="Growing Today, Securing Tomorrow. Weather protection, smart selling insights, and local language AI advice for small farmers across India."
+      content="FarmFore is an AI-powered smart farming platform helping farmers monitor weather risks, understand local market prices, and receive actionable farming advice in their language."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/pwa-512x512.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FarmFore | AI-Powered Smart Farming Platform" />
+    <meta
+      name="twitter:description"
+      content="FarmFore is an AI-powered smart farming platform helping farmers monitor weather risks, understand local market prices, and receive actionable farming advice in their language."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
     <meta name="theme-color" content="#071D16" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="FarmFore" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "FarmFore",
+        "applicationCategory": "AgricultureApplication",
+        "operatingSystem": "Web",
+        "description": "FarmFore is an AI-powered smart farming platform helping farmers monitor weather risks, understand local market prices, and receive actionable farming advice in their language.",
+        "inLanguage": ["en", "bn", "hi", "mr", "ta", "te", "kn", "ml", "gu", "pa", "or", "as"],
+        "areaServed": {
+          "@type": "Country",
+          "name": "India"
+        }
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

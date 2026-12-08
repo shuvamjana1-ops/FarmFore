@@ -93,7 +93,7 @@ export const SubdistrictSelector: React.FC<SubdistrictSelectorProps> = ({
           {label}
         </label>
         {districtCode && !loading && items.length > 0 && (
-          <span className="text-[11px] font-mono text-[#5EBE97] tabular-nums">
+          <span className="text-[0.6875rem] font-mono text-[#5EBE97] tabular-nums">
             {items.length} blocks/tehsils
           </span>
         )}
@@ -106,7 +106,7 @@ export const SubdistrictSelector: React.FC<SubdistrictSelectorProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full min-h-[46px] rounded-xl border px-3.5 py-2 text-left text-base flex items-center justify-between gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#5EBE97]/30 disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`w-full min-h-[2.875rem] rounded-xl border px-3.5 py-2 text-left text-base flex items-center justify-between gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#5EBE97]/30 disabled:opacity-50 disabled:cursor-not-allowed ${
           open
             ? 'bg-[#0B2C22] border-[#5EBE97] text-[#D6F7E8]'
             : 'bg-[#0B2C22] border-[#5EBE97]/24 text-[#D6F7E8] hover:border-[#5EBE97]/55'
@@ -153,7 +153,7 @@ export const SubdistrictSelector: React.FC<SubdistrictSelectorProps> = ({
               }}
               placeholder="Search block or tehsil..."
               aria-label="Search block or tehsil"
-              className="w-full bg-transparent text-sm text-[#D6F7E8] placeholder:text-[#82B3A0] focus:outline-none min-h-[34px]"
+              className="w-full bg-transparent text-sm text-[#D6F7E8] placeholder:text-[#82B3A0] focus:outline-none min-h-[2.25rem]"
             />
             {query && (
               <button
@@ -187,7 +187,7 @@ export const SubdistrictSelector: React.FC<SubdistrictSelectorProps> = ({
                   role="option"
                   aria-selected={active}
                   onClick={() => handleSelect(sd)}
-                  className={`w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                  className={`w-full min-h-[2.75rem] px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
                     active
                       ? 'bg-[#2E7D5B] font-semibold text-[#FFFFFF]'
                       : 'text-[#D6F7E8] hover:bg-[#174D38]'
@@ -195,7 +195,7 @@ export const SubdistrictSelector: React.FC<SubdistrictSelectorProps> = ({
                 >
                   <span className="truncate">{sd.name}</span>
                   <span
-                    className={`text-[11px] font-mono shrink-0 ${
+                    className={`text-[0.6875rem] font-mono shrink-0 ${
                       active ? 'text-[#D6F7E8]' : 'text-[#82B3A0]'
                     }`}
                   >

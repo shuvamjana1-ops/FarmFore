@@ -26,7 +26,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   return (
     <div
       className={`inline-flex items-center gap-1.5 rounded-xl bg-[#174D38]/90 border border-[#5EBE97]/24 hover:border-[#5EBE97]/50 transition-colors min-w-0 ${
-        compact ? 'px-2.5 py-1 max-w-[144px] sm:max-w-none' : 'px-3 py-1.5 w-full sm:w-auto'
+        compact
+          ? 'px-2 py-0.5 max-w-[6.75rem] min-[390px]:max-w-[8.25rem] sm:max-w-[11rem]'
+          : 'px-3 py-1.5 w-full sm:w-auto'
       }`}
     >
       <Globe
@@ -38,7 +40,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         value={activeLanguage}
         onChange={(e) => handleSelect(e.target.value as Language)}
         className={`bg-transparent text-[#D6F7E8] font-medium focus:outline-none cursor-pointer min-w-0 truncate ${
-          compact ? 'text-xs min-h-[30px] pr-1 w-full' : 'text-sm min-h-[36px] w-full pr-2'
+          compact ? 'text-xs min-h-[2.25rem] pr-1 w-full' : 'text-sm min-h-[2.5rem] w-full pr-2'
         }`}
       >
         {LANGUAGE_OPTIONS.map((opt) => (

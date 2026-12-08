@@ -1,8 +1,11 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { useToast } from './context/ToastContext';
 import { useI18n } from './hooks/useI18n';
 import { AppShell } from './layouts/AppShell';
 import { LandingPage } from './pages/LandingPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { PublicInfoPage, type PublicPageType } from './pages/PublicInfoPage';
 import { AuthPage } from './features/authentication/AuthPage';
 import { DashboardView } from './features/dashboard/DashboardView';
 import { calculateCropRisk } from './features/crop-risk/riskEngine';
@@ -18,6 +21,12 @@ import {
   DEMO_FARMER,
   getSampleDailyTip,
 } from './services/demoData';
+import {
+  getPathForRoute,
+  isPrivateOnlyRoute,
+  resolveRouteFromPath,
+} from './utils/routing';
+import { applyRouteSeo } from './utils/seo';
 import type {
   AIRecommendation,
   AppRoute,
@@ -66,12 +75,76 @@ const RouteFallbackSkeleton: React.FC = () => (
   </div>
 );
 
+const PUBLIC_INFO_ROUTES: ReadonlySet<AppRoute> = new Set([
+  'about',
+  'help',
+  'contact',
+  'privacy',
+  'terms',
+]);
+
 export default function App() {
   const { language, setLanguage, isInitialized } = useI18n();
+  const toast = useToast();
 
-  const [route, setRoute] = useState<AppRoute>('landing');
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window !== 'undefined' ? resolveRouteFromPath(window.location.pathname) : 'landing'
+  );
   const [session, setSession] = useState<AuthSession | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
+
+  const navigate = useCallback(
+    (nextRoute: AppRoute, hash?: string, options?: { replace?: boolean }) => {
+      setRoute(nextRoute);
+      if (typeof window !== 'undefined') {
+        const basePath = getPathForRoute(nextRoute);
+        const targetUrl = hash ? `${basePath}#${hash}` : basePath;
+        const currentUrl = `${window.location.pathname}${window.location.hash}`;
+        if (nextRoute !== 'not-found' && currentUrl !== targetUrl) {
+          if (options?.replace) {
+            window.history.replaceState({ route: nextRoute }, '', targetUrl);
+          } else {
+            window.history.pushState({ route: nextRoute }, '', targetUrl);
+          }
+        }
+        if (hash) {
+          window.setTimeout(() => {
+            const targetEl = document.getElementById(hash);
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth' });
+            }
+          }, 60);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      }
+    },
+    []
+  );
+
+  // Sync with browser Back / Forward buttons
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(resolveRouteFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Redirect unauthenticated users who directly visit private-only routes
+  useEffect(() => {
+    if (!session && isPrivateOnlyRoute(route)) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === '1') return;
+      navigate('login', undefined, { replace: true });
+      toast.info('Please sign in or try Demo Mode to open your farm workspace.');
+    }
+  }, [navigate, route, session, toast]);
+
+  // Dynamically update document title, meta description, robots, OG, Twitter, and canonical URL
+  useEffect(() => {
+    applyRouteSeo(route, Boolean(session));
+  }, [route, session]);
 
   // Field Intelligence State
   const [weather, setWeather] = useState<WeatherSummary | null>(null);
@@ -154,12 +227,13 @@ export default function App() {
         setWeatherError(
           err instanceof Error
             ? err.message
-            : 'Unable to reach Open-Meteo weather service right now.'
+            : 'Weather information is temporarily unavailable.'
         );
+        toast.error('Weather information is temporarily unavailable.');
         return { weather: null, risk: null, usedCache: false };
       }
     },
-    []
+    [toast]
   );
 
   const loadMarketData = useCallback(
@@ -336,13 +410,13 @@ export default function App() {
         setLanguage(newSession.farmer.preferredLanguage);
       }
       if (!newSession.farm) {
-        setRoute('onboarding');
+        navigate('onboarding');
       } else {
-        setRoute('dashboard');
+        navigate('dashboard');
         await hydrateDashboard(newSession, preferredLang);
       }
     },
-    [hydrateDashboard, language, setLanguage]
+    [hydrateDashboard, language, navigate, setLanguage]
   );
 
   const handleStartDemo = useCallback(async () => {
@@ -384,12 +458,12 @@ export default function App() {
       farm: updatedFarm,
     };
     setSession(nextSession);
-    setRoute('dashboard');
+    navigate('dashboard');
     await hydrateDashboard(nextSession, updatedFarmer.preferredLanguage);
   };
 
   const handleRefreshTip = async () => {
-    if (!session?.farm) return;
+    if (!session?.farm || loadingTip) return;
     setLoadingTip(true);
     setTipError(null);
     try {
@@ -408,8 +482,14 @@ export default function App() {
         context: groundedContext,
       });
       setDailyTip(rec);
-    } catch (err) {
-      setTipError(err instanceof Error ? err.message : 'AI service unavailable.');
+      toast.success('Your farming recommendation is ready.');
+    } catch {
+      const friendly = 'FarmFore AI is temporarily unavailable. Please try again.';
+      setTipError(friendly);
+      toast.error(friendly, {
+        actionLabel: 'Retry',
+        onAction: () => void handleRefreshTip(),
+      });
     } finally {
       setLoadingTip(false);
     }
@@ -420,11 +500,42 @@ export default function App() {
     if (session?.farm) {
       setLoadingData(true);
       try {
-        await loadWeatherAndRisk(session.farm, session.farmer.id, mode, customRainLimit);
+        const res = await loadWeatherAndRisk(session.farm, session.farmer.id, mode, customRainLimit);
+        if (res.weather) {
+          toast.success(
+            mode === 'demo'
+              ? 'Demo weather forecast loaded.'
+              : 'Weather forecast refreshed successfully.'
+          );
+        }
       } finally {
         setLoadingData(false);
       }
     }
+  };
+
+  const handleManualWeatherRefresh = async () => {
+    if (!session?.farm || loadingData) return;
+    setLoadingData(true);
+    try {
+      const res = await loadWeatherAndRisk(
+        session.farm,
+        session.farmer.id,
+        weatherMode,
+        customRainLimit
+      );
+      if (res.weather && !res.usedCache) {
+        toast.success('Weather forecast refreshed successfully.');
+      }
+    } finally {
+      setLoadingData(false);
+    }
+  };
+
+  const handleManualDashboardRefresh = async () => {
+    if (!session?.farm || loadingData) return;
+    await hydrateDashboard(session);
+    toast.success('Farm dashboard refreshed successfully.');
   };
 
   const handleRainLimitChange = async (limit: number | null) => {
@@ -434,13 +545,25 @@ export default function App() {
     }
   };
 
+  const notifyMarketOutcome = useCallback(
+    (estimate: SellingWindowEstimate | null) => {
+      if (!estimate) return;
+      if (!estimate.available || estimate.provenance === 'UNAVAILABLE') {
+        toast.warning('No verified market price information is available for this location.');
+      } else {
+        toast.success('Market information refreshed successfully.');
+      }
+    },
+    [toast]
+  );
+
   const handleSelectMarketCrop = async (crop: string) => {
     setMarketCrop(crop);
     setMarketName('');
     if (session?.farmer) {
       setLoadingData(true);
       try {
-        await loadMarketData(
+        const estimate = await loadMarketData(
           crop,
           marketDistrict,
           marketState,
@@ -448,6 +571,7 @@ export default function App() {
           marketMode,
           session.farmer.id
         );
+        notifyMarketOutcome(estimate);
       } finally {
         setLoadingData(false);
       }
@@ -464,7 +588,7 @@ export default function App() {
     if (session?.farmer) {
       setLoadingData(true);
       try {
-        await loadMarketData(
+        const estimate = await loadMarketData(
           marketCrop,
           '',
           stateNameVal,
@@ -472,6 +596,7 @@ export default function App() {
           marketMode,
           session.farmer.id
         );
+        notifyMarketOutcome(estimate);
       } finally {
         setLoadingData(false);
       }
@@ -485,7 +610,7 @@ export default function App() {
     if (session?.farmer) {
       setLoadingData(true);
       try {
-        await loadMarketData(
+        const estimate = await loadMarketData(
           marketCrop,
           districtNameVal,
           marketState,
@@ -493,6 +618,7 @@ export default function App() {
           marketMode,
           session.farmer.id
         );
+        notifyMarketOutcome(estimate);
       } finally {
         setLoadingData(false);
       }
@@ -518,7 +644,7 @@ export default function App() {
     if (session?.farmer) {
       setLoadingData(true);
       try {
-        await loadMarketData(
+        const estimate = await loadMarketData(
           marketCrop,
           marketDistrict,
           marketState,
@@ -526,6 +652,7 @@ export default function App() {
           mode,
           session.farmer.id
         );
+        notifyMarketOutcome(estimate);
       } finally {
         setLoadingData(false);
       }
@@ -549,6 +676,7 @@ export default function App() {
     try {
       const res = await apiClient.markNotificationsRead({ all: true });
       setNotifications(res.notifications);
+      toast.success('All alerts marked as read.');
     } catch (err) {
       console.warn('[FarmFore] Unable to sync mark-all-read with server:', err);
     }
@@ -564,37 +692,67 @@ export default function App() {
     setNotifications([]);
     setDailyTip(null);
     setCachedAt(null);
-    setRoute('landing');
+    navigate('landing');
+    toast.info('You have been signed out.');
   };
 
   const unreadCount = notifications.filter((n) => !n.readStatus).length;
+
+  const isPublicFeaturePreview =
+    !session && (route === 'weather' || route === 'market' || route === 'assistant');
+  const isPublicInfoRoute = PUBLIC_INFO_ROUTES.has(route) || isPublicFeaturePreview;
+  const isWorkspaceRoute =
+    Boolean(session) &&
+    (route === 'dashboard' ||
+      route === 'weather' ||
+      route === 'market' ||
+      route === 'assistant' ||
+      route === 'notifications' ||
+      route === 'onboarding');
 
   return (
     <>
       <OfflineIndicator
         cachedAt={cachedAt}
-        onRetry={session?.farm ? () => void hydrateDashboard(session) : undefined}
+        onRetry={session?.farm ? () => void handleManualDashboardRefresh() : undefined}
       />
 
       {route === 'landing' && (
         <LandingPage
-          onStartAuth={() => setRoute('auth')}
+          isAuthenticated={Boolean(session)}
+          onNavigate={navigate}
           onStartDemo={handleStartDemo}
           demoLoading={demoLoading}
         />
       )}
 
-      {route === 'auth' && (
+      {(route === 'login' || route === 'register') && (
         <AuthPage
+          initialMode={route === 'login' ? 'signin' : 'signup'}
+          onModeChange={(nextMode) => navigate(nextMode === 'signin' ? 'login' : 'register')}
           onAuthenticated={handleAuthenticated}
-          onBack={() => setRoute('landing')}
+          onBack={() => navigate('landing')}
         />
       )}
 
-      {session && route !== 'landing' && route !== 'auth' && (
+      {isPublicInfoRoute && (
+        <PublicInfoPage
+          page={route as PublicPageType}
+          isAuthenticated={Boolean(session)}
+          demoLoading={demoLoading}
+          onNavigate={navigate}
+          onStartDemo={handleStartDemo}
+        />
+      )}
+
+      {route === 'not-found' && (
+        <NotFoundPage isAuthenticated={Boolean(session)} onNavigate={navigate} />
+      )}
+
+      {isWorkspaceRoute && session && (
         <AppShell
           activeRoute={route}
-          onNavigate={setRoute}
+          onNavigate={(next) => navigate(next)}
           farmer={session.farmer}
           farm={session.farm}
           unreadCount={unreadCount}
@@ -608,7 +766,7 @@ export default function App() {
                 farm={session.farm}
                 isEditing={Boolean(session.farm)}
                 onSaved={handleProfileSaved}
-                onCancel={session.farm ? () => setRoute('dashboard') : undefined}
+                onCancel={session.farm ? () => navigate('dashboard') : undefined}
               />
             ) : route === 'dashboard' ? (
               <DashboardView
@@ -624,10 +782,10 @@ export default function App() {
                 tipError={tipError}
                 cachedAt={cachedAt}
                 unreadCount={unreadCount}
-                onRefreshAll={() => void hydrateDashboard(session)}
+                onRefreshAll={() => void handleManualDashboardRefresh()}
                 onUseDemoWeather={() => void handleWeatherModeChange('demo')}
                 onRefreshTip={handleRefreshTip}
-                onNavigate={setRoute}
+                onNavigate={(next) => navigate(next)}
               />
             ) : route === 'weather' ? (
               <WeatherView
@@ -641,14 +799,7 @@ export default function App() {
                 customRainLimit={customRainLimit}
                 onChangeMode={handleWeatherModeChange}
                 onChangeRainLimit={handleRainLimitChange}
-                onRefresh={() =>
-                  void loadWeatherAndRisk(
-                    session.farm!,
-                    session.farmer.id,
-                    weatherMode,
-                    customRainLimit
-                  )
-                }
+                onRefresh={() => void handleManualWeatherRefresh()}
               />
             ) : route === 'market' ? (
               <MarketInsightsView

@@ -14,7 +14,7 @@ import { DataProvenanceTag } from '../../components/DataProvenanceTag';
 import { DashboardCard, LoadingSkeleton, PrimaryButton, SecondaryButton } from '../../components/ui';
 import { useI18n } from '../../hooks/useI18n';
 import { formatFullIndianLocation } from '../location/locationService';
-import { formatDateTime, formatShortDate } from '../../utils/formatters';
+import { formatDateTime, formatDayMonth, formatShortDate } from '../../utils/formatters';
 import type { CropRiskAssessment, DailyForecast, Farm, Farmer, LocationSource, WeatherSummary } from '../../types';
 
 const LOCATION_SOURCE_LABELS: Record<LocationSource, string> = {
@@ -96,10 +96,10 @@ export const WeatherView: React.FC<WeatherViewProps> = ({
       .join(' L ')} L ${coords[coords.length - 1].x.toFixed(1)},${height - padY} Z`;
 
     return (
-      <div className="mb-6 rounded-xl bg-[#0E3B2E] border border-[#5EBE97]/18 p-4">
+      <div className="mb-6 rounded-xl bg-[#0E3B2E] border border-[#5EBE97]/18 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-[#A6D2C1]">
           <span className="font-semibold text-[#D6F7E8]">5-Day Temperature &amp; Rainfall Outlook</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-0.5 bg-[#5EBE97] rounded-full inline-block" />
               <span>Max Temp (°C)</span>
@@ -111,84 +111,85 @@ export const WeatherView: React.FC<WeatherViewProps> = ({
           </div>
         </div>
 
-        <div className="w-full overflow-x-auto">
-          <div className="min-w-[420px]">
-            <svg
-              viewBox={`0 0 ${width} ${height}`}
-              preserveAspectRatio="none"
-              role="img"
-              aria-label="5-day temperature and rainfall chart"
-              className="w-full h-36 block"
-            >
-              <defs>
-                <linearGradient id="meTempFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#5EBE97" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#5EBE97" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
+        <div className="w-full">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="5-day temperature and rainfall chart"
+            className="w-full h-32 sm:h-36 block"
+          >
+            <defs>
+              <linearGradient id="meTempFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#5EBE97" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#5EBE97" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
 
-              <line x1={0} y1={padY} x2={width} y2={padY} stroke="rgba(94,190,151,0.14)" strokeDasharray="4 4" />
-              <line x1={0} y1={height / 2} x2={width} y2={height / 2} stroke="rgba(94,190,151,0.14)" strokeDasharray="4 4" />
-              <line x1={0} y1={height - padY} x2={width} y2={height - padY} stroke="rgba(94,190,151,0.22)" />
+            <line x1={0} y1={padY} x2={width} y2={padY} stroke="rgba(94,190,151,0.14)" strokeDasharray="4 4" />
+            <line x1={0} y1={height / 2} x2={width} y2={height / 2} stroke="rgba(94,190,151,0.14)" strokeDasharray="4 4" />
+            <line x1={0} y1={height - padY} x2={width} y2={height - padY} stroke="rgba(94,190,151,0.22)" />
 
-              {/* Rainfall columns */}
-              {coords.map(({ x, rainBarH, day }) => {
-                const overLimit = day.rainfallMm >= activeRainThreshold;
-                return (
-                  <rect
-                    key={`rain-${day.date}`}
-                    x={x - 16}
-                    y={height - padY - rainBarH}
-                    width={32}
-                    height={rainBarH}
-                    rx={5}
-                    fill={overLimit ? 'rgba(248, 113, 113, 0.52)' : 'rgba(46, 125, 91, 0.65)'}
-                    stroke={overLimit ? '#F87171' : 'rgba(94, 190, 151, 0.35)'}
-                    strokeWidth="1"
-                  />
-                );
-              })}
-
-              {/* Temperature area & mint curve */}
-              <path d={areaPath} fill="url(#meTempFill)" />
-              <polyline
-                fill="none"
-                stroke="#5EBE97"
-                strokeWidth="3"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                points={polyline}
-              />
-              {coords.map(({ x, y, day }) => (
-                <circle
-                  key={`temp-${day.date}`}
-                  cx={x}
-                  cy={y}
-                  r="5"
-                  fill="#5EBE97"
-                  stroke="#071D16"
-                  strokeWidth="2.5"
+            {/* Rainfall columns */}
+            {coords.map(({ x, rainBarH, day }) => {
+              const overLimit = day.rainfallMm >= activeRainThreshold;
+              return (
+                <rect
+                  key={`rain-${day.date}`}
+                  x={x - 16}
+                  y={height - padY - rainBarH}
+                  width={32}
+                  height={rainBarH}
+                  rx={5}
+                  fill={overLimit ? 'rgba(248, 113, 113, 0.52)' : 'rgba(46, 125, 91, 0.65)'}
+                  stroke={overLimit ? '#F87171' : 'rgba(94, 190, 151, 0.35)'}
+                  strokeWidth="1"
                 />
-              ))}
-            </svg>
+              );
+            })}
 
-            <div
-              className="mt-2 grid gap-1 text-xs font-mono tabular-nums"
-              style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
-            >
-              {days.map((day) => (
-                <div key={day.date} className="text-center">
-                  <p className="font-semibold text-[#D6F7E8]">{Math.round(day.tempMax)}°C</p>
-                  <p
-                    className={`text-[11px] ${
-                      day.rainfallMm >= activeRainThreshold ? 'text-[#FECACA] font-semibold' : 'text-[#82B3A0]'
-                    }`}
-                  >
-                    {day.rainfallMm}mm · {formatShortDate(day.date, language)}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {/* Temperature area & mint curve */}
+            <path d={areaPath} fill="url(#meTempFill)" />
+            <polyline
+              fill="none"
+              stroke="#5EBE97"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              points={polyline}
+            />
+            {coords.map(({ x, y, day }) => (
+              <circle
+                key={`temp-${day.date}`}
+                cx={x}
+                cy={y}
+                r="5"
+                fill="#5EBE97"
+                stroke="#071D16"
+                strokeWidth="2.5"
+              />
+            ))}
+          </svg>
+
+          <div
+            className="mt-2 grid gap-1 font-mono tabular-nums"
+            style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
+          >
+            {days.map((day) => (
+              <div key={day.date} className="text-center min-w-0">
+                <p className="text-xs font-semibold text-[#D6F7E8]">{Math.round(day.tempMax)}°</p>
+                <p
+                  className={`text-[0.625rem] sm:text-[0.6875rem] truncate ${
+                    day.rainfallMm >= activeRainThreshold ? 'text-[#FECACA] font-semibold' : 'text-[#82B3A0]'
+                  }`}
+                >
+                  {day.rainfallMm}mm
+                </p>
+                <p className="text-[0.625rem] sm:text-[0.6875rem] text-[#A6D2C1] truncate">
+                  {formatDayMonth(day.date, language)}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -205,12 +206,12 @@ export const WeatherView: React.FC<WeatherViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#D6F7E8]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display me-title-h1 font-bold text-[#D6F7E8]">
             {t.weather.title}
           </h1>
-          <p className="mt-1 text-sm sm:text-base text-[#A6D2C1]">
+          <p className="mt-1 text-sm sm:text-base text-[#A6D2C1] break-words">
             {t.weather.subtitle} ·{' '}
             {formatFullIndianLocation({
               village: farmer.village,
@@ -221,12 +222,12 @@ export const WeatherView: React.FC<WeatherViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <div className="inline-flex rounded-xl bg-[#0E3B2E] p-1 border border-[#5EBE97]/22 whitespace-nowrap">
             <button
               type="button"
               onClick={() => onChangeMode('auto')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`min-h-[2.75rem] px-[1em] py-[0.5em] rounded-lg text-xs font-semibold transition-colors ${
                 weatherMode === 'auto'
                   ? 'bg-[#2E7D5B] text-[#FFFFFF]'
                   : 'text-[#A6D2C1] hover:text-[#D6F7E8]'
@@ -237,7 +238,7 @@ export const WeatherView: React.FC<WeatherViewProps> = ({
             <button
               type="button"
               onClick={() => onChangeMode('demo')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`min-h-[2.75rem] px-[1em] py-[0.5em] rounded-lg text-xs font-semibold transition-colors ${
                 weatherMode === 'demo'
                   ? 'bg-[#2E7D5B] text-[#FFFFFF]'
                   : 'text-[#A6D2C1] hover:text-[#D6F7E8]'
@@ -429,28 +430,28 @@ export const WeatherView: React.FC<WeatherViewProps> = ({
             )}
           </div>
 
-          <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-[#5EBE97]/16">
+          <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-[#5EBE97]/16">
             <div>
               <p className="text-xs text-[#82B3A0]">{t.risk.metrics.rainfall}</p>
-              <p className="mt-1 font-mono text-lg font-semibold text-[#5EBE97] tabular-nums">
+              <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-[#5EBE97] tabular-nums">
                 ≥ {risk.thresholdsUsed.maxDailyRainMmHigh} mm/day
               </p>
             </div>
             <div>
               <p className="text-xs text-[#82B3A0]">{t.risk.metrics.temperature_high}</p>
-              <p className="mt-1 font-mono text-lg font-semibold text-[#D6F7E8] tabular-nums">
+              <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-[#D6F7E8] tabular-nums">
                 ≥ {risk.thresholdsUsed.maxTempCHigh}°C
               </p>
             </div>
             <div>
               <p className="text-xs text-[#82B3A0]">{t.risk.metrics.humidity}</p>
-              <p className="mt-1 font-mono text-lg font-semibold text-[#D6F7E8] tabular-nums">
+              <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-[#D6F7E8] tabular-nums">
                 ≥ {risk.thresholdsUsed.maxHumidityHigh}%
               </p>
             </div>
             <div>
               <p className="text-xs text-[#82B3A0]">{t.risk.metrics.wind}</p>
-              <p className="mt-1 font-mono text-lg font-semibold text-[#D6F7E8] tabular-nums">
+              <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-[#D6F7E8] tabular-nums">
                 ≥ {risk.thresholdsUsed.maxWindKmhHigh} km/h
               </p>
             </div>

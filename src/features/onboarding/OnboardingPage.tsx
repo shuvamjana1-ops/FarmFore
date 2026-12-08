@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { DashboardCard, PrimaryButton, SecondaryButton } from '../../components/ui';
+import { mapFriendlyError, useToast } from '../../context/ToastContext';
 import { useI18n } from '../../hooks/useI18n';
 import { LocationSelector } from '../location/LocationSelector';
 import {
@@ -56,6 +57,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
   onCancel,
 }) => {
   const { t, language, setLanguage } = useI18n();
+  const toast = useToast();
 
   const initialLocation = useMemo(() => buildInitialLocation(farmer), [farmer]);
 
@@ -73,12 +75,14 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setError(null);
     setSuccessMsg(null);
 
     const parsedAcres = Number(landSize);
     if (!name.trim() || !cropName.trim() || !Number.isFinite(parsedAcres) || parsedAcres <= 0) {
       setError(t.onboarding.validationError);
+      toast.error('Please complete the required fields.');
       return;
     }
 
@@ -88,9 +92,16 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
       getDistrictsCodeMap()
     );
     if (!locationCheck.valid) {
-      setError(locationCheck.error || t.onboarding.validationError);
+      const msg = locationCheck.error || 'Please complete the required fields.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
+
+    const locationChanged =
+      location.stateCode !== initialLocation.stateCode ||
+      location.districtCode !== initialLocation.districtCode ||
+      (location.village || '') !== (initialLocation.village || '');
 
     setSaving(true);
     try {
@@ -114,18 +125,28 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
       });
       setLanguage(preferredLanguage);
       setSuccessMsg(t.onboarding.savedSuccess);
+      toast.success(
+        locationChanged
+          ? 'Farm location updated successfully.'
+          : 'Your farm profile has been updated.'
+      );
       onSaved(result.farmer, result.farm);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.onboarding.validationError);
+      const friendly = mapFriendlyError(
+        err,
+        'Unable to connect. Please check your internet connection.'
+      );
+      setError(friendly);
+      toast.error(friendly);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <DashboardCard className="p-6 sm:p-8">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#D6F7E8]">
+    <div className="w-full max-w-3xl mx-auto">
+      <DashboardCard>
+        <h1 className="font-display font-bold text-[#D6F7E8] me-title-h1">
           {isEditing ? t.onboarding.editTitle : t.onboarding.title}
         </h1>
         <p className="mt-2 text-sm sm:text-base text-[#A6D2C1]">{t.onboarding.subtitle}</p>
@@ -152,7 +173,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
         <form onSubmit={handleSubmit} className="mt-6 space-y-6" noValidate>
           {/* Farmer Identity & Language */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="farm-farmer-name"
                 className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
@@ -165,11 +186,11 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full min-h-[46px] rounded-xl me-input px-3.5 py-2.5 text-base"
+                className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <span className="block text-sm font-semibold text-[#D6F7E8] mb-1.5">
                 {t.onboarding.languageLabel}
               </span>
@@ -195,7 +216,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                     type="button"
                     onClick={() => setCropName(crop)}
                     aria-pressed={selected}
-                    className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-medium border transition-colors whitespace-nowrap ${
+                    className={`min-h-[2.75rem] px-[0.95em] py-[0.45em] rounded-xl text-sm font-medium border transition-colors whitespace-nowrap ${
                       selected
                         ? 'bg-[#2E7D5B] text-[#FFFFFF] border-[#5EBE97]/60'
                         : 'bg-[#0E3B2E] text-[#A6D2C1] border-[#5EBE97]/20 hover:border-[#5EBE97]/55 hover:text-[#D6F7E8]'
@@ -213,7 +234,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
               value={cropName}
               onChange={(e) => setCropName(e.target.value)}
               placeholder={t.onboarding.cropCustomPlaceholder}
-              className="w-full min-h-[46px] rounded-xl me-input px-3.5 py-2.5 text-base"
+              className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
             />
           </div>
 
@@ -240,7 +261,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
 
           {/* Land Size & Sowing Date */}
           <div className="pt-5 border-t border-[#5EBE97]/16 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="farm-landsize"
                 className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
@@ -256,11 +277,11 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 required
                 value={landSize}
                 onChange={(e) => setLandSize(e.target.value)}
-                className="w-full min-h-[46px] rounded-xl me-input px-3.5 py-2.5 text-base font-mono tabular-nums"
+                className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base font-mono tabular-nums"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="farm-sowing-date"
                 className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
@@ -272,7 +293,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 type="date"
                 value={sowingDate}
                 onChange={(e) => setSowingDate(e.target.value)}
-                className="w-full min-h-[46px] rounded-xl me-input px-3.5 py-2.5 text-base"
+                className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
               />
             </div>
           </div>

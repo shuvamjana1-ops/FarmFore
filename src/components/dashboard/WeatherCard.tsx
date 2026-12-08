@@ -34,10 +34,10 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
   const { t, language } = useI18n();
 
   return (
-    <DashboardCard variant="default" interactive className="flex flex-col justify-between">
+    <DashboardCard variant="default" interactive className="me-cq-card flex flex-col justify-between">
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
             {t.dashboard.weatherCardTitle}
           </h2>
           {weather && (
@@ -52,51 +52,51 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
           <LoadingSkeleton lines={3} className="mt-5" />
         ) : weather ? (
           <div className="mt-5">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-5">
-              <div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 sm:gap-x-5 gap-y-4 sm:gap-y-5">
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#A6D2C1]">
-                  <Thermometer className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
-                  <span>{t.dashboard.temperature}</span>
+                  <Thermometer className="w-4 h-4 text-[#5EBE97] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t.dashboard.temperature}</span>
                 </div>
                 <p className="mt-1 font-mono text-2xl sm:text-3xl font-semibold text-[#5EBE97] tabular-nums">
                   {weather.temperature}°C
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#A6D2C1]">
-                  <CloudRain className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
-                  <span>{t.dashboard.rainfall}</span>
+                  <CloudRain className="w-4 h-4 text-[#5EBE97] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t.dashboard.rainfall}</span>
                 </div>
                 <p className="mt-1 font-mono text-2xl sm:text-3xl font-semibold text-[#D6F7E8] tabular-nums">
                   {weather.rainfall} mm
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#A6D2C1]">
-                  <Umbrella className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
-                  <span>{t.dashboard.rainChance}</span>
+                  <Umbrella className="w-4 h-4 text-[#5EBE97] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t.dashboard.rainChance}</span>
                 </div>
                 <p className="mt-1 font-mono text-xl sm:text-2xl font-semibold text-[#D6F7E8] tabular-nums">
                   {weather.rainfallProbability ?? 0}%
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#A6D2C1]">
-                  <Droplets className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
-                  <span>{t.dashboard.humidity}</span>
+                  <Droplets className="w-4 h-4 text-[#5EBE97] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t.dashboard.humidity}</span>
                 </div>
                 <p className="mt-1 font-mono text-xl font-semibold text-[#D6F7E8] tabular-nums">
                   {weather.humidity}%
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#A6D2C1]">
-                  <Wind className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
-                  <span>{t.dashboard.windSpeed}</span>
+                  <Wind className="w-4 h-4 text-[#5EBE97] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t.dashboard.windSpeed}</span>
                 </div>
                 <p className="mt-1 font-mono text-xl font-semibold text-[#D6F7E8] tabular-nums">
                   {weather.windSpeed} km/h
@@ -106,23 +106,23 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
 
             {/* Compact 5-day forecast strip */}
             {weather.dailyForecast.length > 0 && (
-              <div className="mt-5 pt-4 border-t border-[#5EBE97]/16 grid grid-cols-5 gap-1.5 text-center">
+              <div className="mt-5 pt-4 border-t border-[#5EBE97]/16 grid grid-cols-5 gap-1 sm:gap-1.5 text-center">
                 {weather.dailyForecast.slice(0, 5).map((day) => {
                   const rainProb = day.rainfallProbability ?? 0;
                   const heavy = rainProb >= 55 || day.rainfallMm >= 12;
                   return (
                     <div
                       key={day.date}
-                      className="rounded-xl bg-[#0E3B2E]/85 border border-[#5EBE97]/14 px-1.5 py-2"
+                      className="rounded-xl bg-[#0E3B2E]/85 border border-[#5EBE97]/14 px-1 sm:px-1.5 py-2 min-w-0"
                     >
-                      <p className="text-[11px] font-medium text-[#A6D2C1] whitespace-nowrap">
+                      <p className="text-[0.625rem] sm:text-[0.6875rem] font-medium text-[#A6D2C1] truncate">
                         {formatDayMonth(day.date, language)}
                       </p>
                       <p className="mt-1 font-mono text-xs font-semibold text-[#D6F7E8] tabular-nums">
                         {Math.round(day.tempMax)}°
                       </p>
                       <p
-                        className={`mt-0.5 font-mono text-[11px] tabular-nums ${
+                        className={`mt-0.5 font-mono text-[0.625rem] sm:text-[0.6875rem] tabular-nums ${
                           heavy ? 'text-[#FDE68A] font-semibold' : 'text-[#5EBE97]'
                         }`}
                       >
@@ -135,7 +135,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
             )}
 
             <div className="mt-5 pt-4 border-t border-[#5EBE97]/16 flex flex-wrap items-center justify-between gap-2 text-xs text-[#A6D2C1]">
-              <span className="whitespace-nowrap">
+              <span>
                 {t.dashboard.lastUpdated}:{' '}
                 <strong className="text-[#D6F7E8] font-mono tabular-nums">
                   {formatDateTime(weather.recordedAt, language)}
@@ -144,7 +144,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
               <button
                 type="button"
                 onClick={onOpenWeather}
-                className="inline-flex items-center gap-1 text-sm font-semibold text-[#5EBE97] hover:text-[#D6F7E8] transition-colors whitespace-nowrap"
+                className="min-h-[2.75rem] inline-flex items-center gap-1 text-sm font-semibold text-[#5EBE97] hover:text-[#D6F7E8] transition-colors whitespace-nowrap"
               >
                 <span>{t.dashboard.actionWeather}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

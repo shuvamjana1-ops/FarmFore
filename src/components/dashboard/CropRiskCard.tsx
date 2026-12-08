@@ -46,8 +46,8 @@ export const CropRiskCard: React.FC<CropRiskCardProps> = ({ cropName, risk, load
   return (
     <DashboardCard variant="default" interactive className="flex flex-col justify-between">
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
             {t.dashboard.cropRiskCardTitle}
           </h2>
           {risk && (

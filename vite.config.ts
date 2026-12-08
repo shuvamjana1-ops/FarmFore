@@ -13,6 +13,8 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'favicon.ico',
+          'favicon.svg',
           'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
@@ -21,12 +23,12 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'FarmFore — AI Farming Intelligence',
+          name: 'FarmFore — AI-Powered Smart Farming Platform',
           short_name: 'FarmFore',
           description:
-            'Weather protection, smart selling insights, and local language farming advice for small farmers.',
-          theme_color: '#1B6B44',
-          background_color: '#FAFBF9',
+            'FarmFore helps farmers monitor weather risks, understand local market prices, and receive actionable farming advice in their language.',
+          theme_color: '#071D16',
+          background_color: '#071D16',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -52,7 +54,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {

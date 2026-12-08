@@ -27,7 +27,7 @@ export const AIChatBubble: React.FC<AIChatBubbleProps> = ({
       )}
 
       <div
-        className={`max-w-[88%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-sm sm:text-base leading-relaxed whitespace-pre-wrap ${
+        className={`max-w-[88%] sm:max-w-[80%] min-w-0 break-words rounded-2xl px-3.5 sm:px-4 py-3 text-sm sm:text-base leading-relaxed whitespace-pre-wrap ${
           isFarmer
             ? 'bg-[#2E7D5B] text-[#FFFFFF] rounded-br-md border border-[#5EBE97]/35 shadow-sm'
             : 'bg-[#174D38] text-[#D6F7E8] rounded-bl-md border border-[#5EBE97]/22'
