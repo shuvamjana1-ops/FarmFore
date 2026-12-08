@@ -6,6 +6,7 @@ coverage/
 .amplify/
 amplify_outputs.json
 .playwright-cli/
+.aistudio/
 .DS_Store
 *.log
 .env*

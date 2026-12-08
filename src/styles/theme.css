@@ -4,7 +4,6 @@
 
 .me-canvas {
   background-color: var(--bg-canvas);
-  background-image: var(--gradient-canvas);
   color: var(--text-primary);
 }
 
@@ -30,25 +29,22 @@
 
 .me-card {
   background-color: var(--bg-card);
-  background-image: var(--gradient-card);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
 }
 
 .me-card-deep {
   background-color: var(--bg-card-deep);
-  background-image: var(--gradient-card-deep);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
 }
 
 .me-card-interactive {
-  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, background-color 180ms ease;
 }
 
 .me-card-interactive:hover {
   border-color: var(--border-strong);
-  box-shadow: var(--shadow-elevated);
 }
 
 .me-input {
@@ -97,23 +93,7 @@ input[type="range"].me-range {
   background: rgba(94, 190, 151, 0.7);
 }
 
-/* Active Microphone Recording Pulse Glow (Midnight Emerald #5EBE97 / #D6F7E8) */
-@keyframes me-mic-pulse-glow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 0 rgba(94, 190, 151, 0.75),
-      0 0 18px 2px rgba(94, 190, 151, 0.55),
-      0 0 32px 6px rgba(46, 125, 91, 0.45);
-  }
-  50% {
-    box-shadow:
-      0 0 0 7px rgba(94, 190, 151, 0),
-      0 0 26px 6px rgba(94, 190, 151, 0.85),
-      0 0 44px 12px rgba(214, 247, 232, 0.28);
-  }
-}
-
+/* Active Microphone Recording Ring (Midnight Emerald #5EBE97) */
 .me-mic-active-glow {
-  animation: me-mic-pulse-glow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  box-shadow: 0 0 0 3px rgba(94, 190, 151, 0.35);
 }

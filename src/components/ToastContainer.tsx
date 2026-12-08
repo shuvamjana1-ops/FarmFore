@@ -52,7 +52,7 @@ export const ToastContainer: React.FC = () => {
             key={toast.id}
             role={isAlert ? 'alert' : 'status'}
             aria-live={isAlert ? 'assertive' : 'polite'}
-            className={`pointer-events-auto rounded-xl border px-4 py-3 shadow-[0_18px_40px_-14px_rgba(2,12,8,0.85)] backdrop-blur-md flex items-start gap-3 transition-all ${style.container}`}
+            className={`pointer-events-auto rounded-xl border px-4 py-3 shadow-[0_12px_28px_-12px_rgba(2,12,8,0.8)] backdrop-blur-md flex items-start gap-3 transition-colors ${style.container}`}
           >
             <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${style.iconColor}`} aria-hidden="true" />
             <div className="flex-1 min-w-0">

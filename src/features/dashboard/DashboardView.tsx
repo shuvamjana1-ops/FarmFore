@@ -89,9 +89,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm font-medium text-[#5EBE97]">
-              {t.dashboard.welcome}, {farmer.name}
+              {farmer.name}
             </p>
-            <h1 className="mt-1 font-display me-title-h1 font-bold text-[#D6F7E8] break-words">
+            <h1 className="mt-1 font-display me-title-h1 font-semibold text-[#D6F7E8] break-words">
               {farm.cropName}
             </h1>
             <p className="mt-2 inline-flex items-start gap-1.5 text-sm font-medium text-[#D6F7E8]">
@@ -207,7 +207,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="w-9 h-9 rounded-xl bg-[#174D38] border border-[#5EBE97]/30 flex items-center justify-center text-[#5EBE97] shrink-0">
                   <Sprout className="w-5 h-5" aria-hidden="true" />
                 </span>
-                <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
+                <h2 className="font-display me-title-h3 font-semibold text-[#D6F7E8]">
                   {t.dashboard.aiTipCardTitle}
                 </h2>
               </div>
@@ -252,7 +252,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Quick Actions Bar */}
       <DashboardCard variant="deep">
-        <h2 className="font-display text-base font-bold text-[#D6F7E8] mb-4">
+        <h2 className="font-display text-base font-semibold text-[#D6F7E8] mb-4">
           {t.dashboard.quickActionsTitle}
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

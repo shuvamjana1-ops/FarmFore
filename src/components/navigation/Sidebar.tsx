@@ -123,9 +123,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => handleNavClick(item.route)}
               aria-current={active ? 'page' : undefined}
-              className={`w-full min-h-[2.75rem] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] ${
+              className={`w-full min-h-[2.75rem] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] ${
                 active
-                  ? 'bg-[#2E7D5B] text-[#FFFFFF] border border-[#5EBE97]/35 shadow-[0_6px_18px_-8px_rgba(94,190,151,0.45)]'
+                  ? 'bg-[#2E7D5B] text-[#FFFFFF] border border-[#5EBE97]/35'
                   : 'text-[#A6D2C1] hover:bg-[#174D38] hover:text-[#D6F7E8] border border-transparent'
               }`}
             >

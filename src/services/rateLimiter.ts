@@ -29,11 +29,7 @@ export function createRateLimiter(options: {
   cleanupInterval.unref?.();
 
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const forwarded = req.headers['x-forwarded-for'];
-    const clientIp =
-      typeof forwarded === 'string'
-        ? forwarded.split(',')[0].trim()
-        : req.socket.remoteAddress || 'unknown';
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const authSession = (req as express.Request & { authSession?: { farmerId?: string } })
       .authSession;
     const identity = authSession?.farmerId || clientIp;

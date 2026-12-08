@@ -30,29 +30,64 @@ export const handler = async (event: AdvisorEvent) => {
     throw new Error('Please provide a valid farming question between 1 and 600 characters.');
   }
 
-  let farmContext: Record<string, unknown> = event.farmContext ?? {};
-  if (args.farmContextJson) {
-    try {
-      const parsed = JSON.parse(args.farmContextJson);
-      if (parsed && typeof parsed === 'object') {
-        farmContext = parsed as Record<string, unknown>;
-      }
-    } catch {
-      farmContext = {};
+  let farmContext: Record<string, unknown> = {};
+  const rawContext =
+    args.farmContextJson
+      ? (() => {
+          try {
+            const parsed = JSON.parse(args.farmContextJson);
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+              ? (parsed as Record<string, unknown>)
+              : {};
+          } catch {
+            return {};
+          }
+        })()
+      : event.farmContext && typeof event.farmContext === 'object' && !Array.isArray(event.farmContext)
+        ? event.farmContext
+        : {};
+
+  for (const allowedKey of [
+    'cropName',
+    'crop',
+    'location',
+    'weather',
+    'cropRisk',
+    'marketPrices',
+    'district',
+    'state',
+    'riskLevel',
+  ]) {
+    if (allowedKey in rawContext) {
+      farmContext[allowedKey] = rawContext[allowedKey];
     }
   }
 
-  let history: ChatHistoryTurn[] = event.history ?? [];
+  let rawHistory: unknown[] = Array.isArray(event.history) ? event.history : [];
   if (args.historyJson) {
     try {
       const parsed = JSON.parse(args.historyJson);
       if (Array.isArray(parsed)) {
-        history = parsed as ChatHistoryTurn[];
+        rawHistory = parsed;
       }
     } catch {
-      history = [];
+      rawHistory = [];
     }
   }
+
+  const history: ChatHistoryTurn[] = rawHistory
+    .slice(-6)
+    .filter(
+      (item): item is ChatHistoryTurn =>
+        typeof item === 'object' &&
+        item !== null &&
+        ((item as ChatHistoryTurn).role === 'user' || (item as ChatHistoryTurn).role === 'assistant') &&
+        typeof (item as ChatHistoryTurn).text === 'string'
+    )
+    .map((item) => ({
+      role: item.role,
+      text: item.text.trim().slice(0, 600),
+    }));
 
   const result = await invokeBedrockAdvisor({
     question,

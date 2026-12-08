@@ -74,14 +74,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   }, [mobileMenuOpen]);
 
   const heroHeadline =
-    language === 'en' ? 'Growing Today, Securing Tomorrow.' : t.landing.headline;
+    language === 'en' ? 'Growing Today, Securing Tomorrow' : t.landing.headline;
   const heroSubtitle =
     language === 'en'
-      ? 'AI-powered farming intelligence that helps farmers protect their crops, understand weather risks, and make smarter selling decisions.'
+      ? 'Field-level weather forecasts, local mandi prices, and plain-language crop advice for smallholder farmers in their own language.'
       : t.landing.subheadline;
   const primaryCtaLabel =
     language === 'en' ? 'Start Farming Smarter' : t.landing.primaryCta;
-  const exploreLabel = language === 'en' ? 'Explore Features' : t.nav.features;
 
   return (
     <div className="min-h-screen w-full me-canvas text-[#D6F7E8]">
@@ -276,7 +275,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-sm font-semibold text-[#5EBE97] tracking-wide mb-3 sm:mb-4">
                   FarmFore · Moving Farming Forward
                 </p>
-                <h1 className="font-display font-bold tracking-tight text-[#D6F7E8] me-title-hero">
+                <h1 className="font-display font-semibold tracking-tight text-[#D6F7E8] me-title-hero">
                   {heroHeadline}
                 </h1>
                 <p className="mt-4 sm:mt-5 text-[length:var(--text-body-lg)] text-[#A6D2C1] leading-relaxed max-w-xl">
@@ -288,26 +287,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span>{isAuthenticated ? 'Go to Dashboard' : primaryCtaLabel}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </PrimaryButton>
-                  <a
-                    href="#features"
-                    className="me-btn-lg inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap shrink-0 transition-all duration-150 bg-[#174D38]/85 text-[#D6F7E8] hover:bg-[#2E7D5B]/55 hover:border-[#5EBE97]/60 border border-[#5EBE97]/24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97]"
-                  >
-                    <span>{exploreLabel}</span>
-                  </a>
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-[#82B3A0]">
-                  <button
-                    type="button"
+                  <SecondaryButton
+                    size="lg"
                     onClick={onStartDemo}
                     disabled={demoLoading}
-                    className="min-h-[2.75rem] inline-flex items-center font-semibold text-[#5EBE97] hover:text-[#D6F7E8] underline underline-offset-4 transition-colors cursor-pointer"
                   >
-                    {t.landing.secondaryCta}
-                  </button>
-                  <span aria-hidden="true">·</span>
-                  <span>English · বাংলা · हिन्दी + 9 Indian languages</span>
+                    <span>{t.landing.secondaryCta}</span>
+                  </SecondaryButton>
                 </div>
+
+                <p className="mt-4 text-sm text-[#82B3A0]">
+                  English · বাংলা · हिन्दी + 9 Indian languages
+                </p>
               </div>
 
               {/* Hero Field Visual + Grounded Weather Insight Preview */}
@@ -329,10 +320,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#5EBE97]">
+                          <p className="text-xs font-medium text-[#5EBE97]">
                             Weather Insight Preview
                           </p>
-                          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.625rem] font-mono font-semibold uppercase tracking-wide border border-[#FBBF24]/40 bg-[#F59E0B]/15 text-[#FDE68A]">
+                          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.6875rem] font-mono font-medium border border-[#FBBF24]/40 bg-[#F59E0B]/15 text-[#FDE68A]">
                             DEMO DATA
                           </span>
                         </div>
@@ -340,7 +331,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           Purba Bardhaman, West Bengal · Tomato (2.0 acres)
                         </p>
                       </div>
-                      <span className="font-display text-2xl font-bold text-[#5EBE97] tabular-nums shrink-0">
+                      <span className="font-display text-2xl font-semibold text-[#5EBE97] tabular-nums shrink-0">
                         29°C
                       </span>
                     </div>
@@ -361,7 +352,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Grounded 3-Metric Strip */}
             <div className="mt-10 sm:mt-12 pt-8 border-t border-[#5EBE97]/16 grid grid-cols-1 sm:grid-cols-3 gap-6">
               <div>
-                <p className="font-display text-2xl sm:text-3xl font-bold text-[#5EBE97] tabular-nums">
+                <p className="font-display text-2xl sm:text-3xl font-semibold text-[#5EBE97] tabular-nums">
                   28 States &amp; 8 UTs
                 </p>
                 <p className="mt-1 text-sm text-[#A6D2C1]">
@@ -369,7 +360,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </p>
               </div>
               <div>
-                <p className="font-display text-2xl sm:text-3xl font-bold text-[#5EBE97] tabular-nums">
+                <p className="font-display text-2xl sm:text-3xl font-semibold text-[#5EBE97] tabular-nums">
                   5-Day Forecast
                 </p>
                 <p className="mt-1 text-sm text-[#A6D2C1]">
@@ -377,7 +368,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </p>
               </div>
               <div>
-                <p className="font-display text-2xl sm:text-3xl font-bold text-[#5EBE97] tabular-nums">
+                <p className="font-display text-2xl sm:text-3xl font-semibold text-[#5EBE97] tabular-nums">
                   12 Languages
                 </p>
                 <p className="mt-1 text-sm text-[#A6D2C1]">
@@ -396,10 +387,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="me-container">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               <div className="lg:col-span-5 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#5EBE97]">
+                <p className="text-xs font-medium text-[#5EBE97]">
                   Our Mission
                 </p>
-                <h2 className="mt-2 font-display font-bold tracking-tight text-[#D6F7E8] me-title-h2">
+                <h2 className="mt-2 font-display font-semibold tracking-tight text-[#D6F7E8] me-title-h2">
                   Built for India’s 1–3 acre smallholder farmers
                 </h2>
                 <p className="mt-4 text-base text-[#A6D2C1] leading-relaxed">
@@ -455,10 +446,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section id="features" className="me-section-full border-t border-[#5EBE97]/16">
           <div className="me-container">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#5EBE97]">
+              <p className="text-xs font-medium text-[#5EBE97]">
                 Core Intelligence
               </p>
-              <h2 className="mt-2 font-display font-bold tracking-tight text-[#D6F7E8] me-title-h2">
+              <h2 className="mt-2 font-display font-semibold tracking-tight text-[#D6F7E8] me-title-h2">
                 {t.landing.featureSectionTitle}
               </h2>
               <p className="mt-3 text-base text-[#A6D2C1] leading-relaxed">
@@ -484,7 +475,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <CloudRain className="w-4 h-4" aria-hidden="true" />
                       <span>01 · Weather Intelligence</span>
                     </div>
-                    <h3 className="mt-2 font-display font-bold text-[#D6F7E8] me-title-h3">
+                    <h3 className="mt-2 font-display font-semibold text-[#D6F7E8] me-title-h3">
                       {t.landing.features.weatherTitle}
                     </h3>
                     <p className="mt-2.5 text-sm sm:text-base text-[#A6D2C1] leading-relaxed">
@@ -511,7 +502,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <TrendingUp className="w-4 h-4" aria-hidden="true" />
                       <span>02 · Smart Market Insights</span>
                     </div>
-                    <h3 className="mt-2 font-display font-bold text-[#D6F7E8] me-title-h3">
+                    <h3 className="mt-2 font-display font-semibold text-[#D6F7E8] me-title-h3">
                       {t.landing.features.sellingTitle}
                     </h3>
                     <p className="mt-2.5 text-sm sm:text-base text-[#A6D2C1] leading-relaxed">
@@ -529,7 +520,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <MessageSquareText className="w-4 h-4" aria-hidden="true" />
                       <span>03 · AI Farming Assistant</span>
                     </div>
-                    <h3 className="mt-2 font-display font-bold text-[#D6F7E8] me-title-h2">
+                    <h3 className="mt-2 font-display font-semibold text-[#D6F7E8] me-title-h2">
                       {t.landing.features.aiTitle}
                     </h3>
                     <p className="mt-3 text-base text-[#A6D2C1] leading-relaxed">
@@ -564,11 +555,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="me-container">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5 min-w-0">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5EBE97]">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#5EBE97]">
                   <Compass className="w-4 h-4" aria-hidden="true" />
                   <span>Supported Indian Regions</span>
                 </div>
-                <h2 className="mt-2 font-display font-bold text-[#D6F7E8] me-title-h2">
+                <h2 className="mt-2 font-display font-semibold text-[#D6F7E8] me-title-h2">
                   Every Indian State, Union Territory, and District
                 </h2>
                 <p className="mt-3 text-sm sm:text-base text-[#A6D2C1] leading-relaxed">
@@ -579,19 +570,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="lg:col-span-7 rounded-2xl me-card me-card-pad min-w-0">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-5 border-b border-[#5EBE97]/16">
                   <div>
-                    <p className="font-display text-2xl font-bold text-[#5EBE97] tabular-nums">28</p>
+                    <p className="font-display text-2xl font-semibold text-[#5EBE97] tabular-nums">28</p>
                     <p className="text-xs text-[#A6D2C1] mt-0.5">States</p>
                   </div>
                   <div>
-                    <p className="font-display text-2xl font-bold text-[#5EBE97] tabular-nums">8</p>
+                    <p className="font-display text-2xl font-semibold text-[#5EBE97] tabular-nums">8</p>
                     <p className="text-xs text-[#A6D2C1] mt-0.5">Union Territories</p>
                   </div>
                   <div>
-                    <p className="font-display text-2xl font-bold text-[#5EBE97] tabular-nums">790</p>
+                    <p className="font-display text-2xl font-semibold text-[#5EBE97] tabular-nums">790</p>
                     <p className="text-xs text-[#A6D2C1] mt-0.5">Districts</p>
                   </div>
                   <div>
-                    <p className="font-display text-2xl font-bold text-[#5EBE97] tabular-nums">7,112</p>
+                    <p className="font-display text-2xl font-semibold text-[#5EBE97] tabular-nums">7,112</p>
                     <p className="text-xs text-[#A6D2C1] mt-0.5">Subdistricts</p>
                   </div>
                 </div>
@@ -619,10 +610,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
               <div className="lg:col-span-7 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#5EBE97]">
+                <p className="text-xs font-medium text-[#5EBE97]">
                   Impact for Small Farmers
                 </p>
-                <h2 className="mt-2 font-display font-bold tracking-tight text-[#D6F7E8] me-title-h2">
+                <h2 className="mt-2 font-display font-semibold tracking-tight text-[#D6F7E8] me-title-h2">
                   {t.landing.impactTitle}
                 </h2>
                 <p className="mt-4 text-[length:var(--text-body-lg)] text-[#A6D2C1] leading-relaxed">
@@ -650,7 +641,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* Final CTA Section */}
         <section className="me-section-full border-t border-[#5EBE97]/16 bg-[#0E3B2E]/70">
           <div className="me-container-narrow text-center">
-            <h2 className="font-display font-bold text-[#D6F7E8] me-title-h2">
+            <h2 className="font-display font-semibold text-[#D6F7E8] me-title-h2">
               {t.landing.finalCtaTitle}
             </h2>
             <p className="mt-3 text-base text-[#A6D2C1] max-w-xl mx-auto">

@@ -23,7 +23,7 @@ export const MarketPriceCard: React.FC<MarketPriceCardProps> = ({
     <DashboardCard variant="default" interactive className="flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
+          <h2 className="font-display me-title-h3 font-semibold text-[#D6F7E8]">
             {t.dashboard.sellingCardTitle}
           </h2>
           {market && (
@@ -50,7 +50,7 @@ export const MarketPriceCard: React.FC<MarketPriceCardProps> = ({
                     </span>
                   )}
                 </div>
-                <p className="mt-1.5 font-mono text-2xl sm:text-3xl font-bold text-[#5EBE97] tabular-nums">
+                <p className="mt-1.5 font-mono text-2xl sm:text-3xl font-semibold text-[#5EBE97] tabular-nums">
                   {formatCurrencyINR(market.currentPrice, language)}
                   <span className="ml-1.5 font-sans text-xs font-normal text-[#A6D2C1]">
                     {t.market.perQuintal}

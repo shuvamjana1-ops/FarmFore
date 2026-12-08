@@ -35,7 +35,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ onClick, size = 'md' }) =>
           strokeLinecap="round"
         />
       </svg>
-      <span className={`font-display font-bold tracking-tight text-[#D6F7E8] ${textSize}`}>
+      <span className={`font-display font-semibold tracking-tight text-[#D6F7E8] ${textSize}`}>
         FarmFore
       </span>
     </span>

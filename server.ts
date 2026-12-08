@@ -77,7 +77,7 @@ const farmsByFarmerId = new Map<string, Farm>();
 const weatherRecordsByFarmId = new Map<string, WeatherRecord[]>();
 const recommendationsByFarmerId = new Map<string, AIRecommendation[]>();
 const notificationsByFarmerId = new Map<string, FarmNotification[]>();
-const revokedTokens = new Set<string>();
+const revokedTokens = new Map<string, number>();
 
 // Seed clearly labelled Demo Account
 farmersById.set(DEMO_FARMER.id, { ...DEMO_FARMER });
@@ -119,7 +119,7 @@ function createSessionToken(farmerId: string, isDemo: boolean): string {
 
 function verifySessionToken(
   token: string | undefined
-): { farmerId: string; isDemo: boolean } | null {
+): { farmerId: string; isDemo: boolean; exp: number } | null {
   if (!token || typeof token !== 'string' || revokedTokens.has(token)) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -138,7 +138,7 @@ function verifySessionToken(
       exp?: number;
     };
     if (!parsed.farmerId || !parsed.exp || parsed.exp < Date.now()) return null;
-    return { farmerId: parsed.farmerId, isDemo: Boolean(parsed.isDemo) };
+    return { farmerId: parsed.farmerId, isDemo: Boolean(parsed.isDemo), exp: parsed.exp };
   } catch {
     return null;
   }
@@ -170,7 +170,7 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 type AuthedRequest = express.Request & {
-  authSession: { farmerId: string; isDemo: boolean; token: string };
+  authSession: { farmerId: string; isDemo: boolean; exp: number; token: string };
 };
 
 function requireAuth(
@@ -192,6 +192,7 @@ function requireAuth(
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '5mb' }));
 
   // Safe security headers (preserve iframe compatibility; do not send X-Frame-Options)
@@ -199,6 +200,22 @@ async function startServer() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self)');
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader(
+        'Content-Security-Policy',
+        [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline'",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' https://fonts.gstatic.com data:",
+          "img-src 'self' data: blob: https:",
+          "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com",
+          "object-src 'none'",
+          "base-uri 'self'",
+        ].join('; ')
+      );
+    }
     next();
   });
 
@@ -373,12 +390,14 @@ async function startServer() {
   });
 
   app.post('/api/auth/logout', requireAuth, (req, res) => {
-    const { token } = (req as AuthedRequest).authSession;
-    revokedTokens.add(token);
-    if (revokedTokens.size > 1000) {
-      const oldest = revokedTokens.values().next().value;
-      if (oldest) revokedTokens.delete(oldest);
+    const { token, exp } = (req as AuthedRequest).authSession;
+    const now = Date.now();
+    for (const [revokedToken, expMs] of revokedTokens.entries()) {
+      if (expMs <= now) {
+        revokedTokens.delete(revokedToken);
+      }
     }
+    revokedTokens.set(token, exp);
     res.json({ ok: true });
   });
 
@@ -821,8 +840,16 @@ async function startServer() {
     const language: Language = isValidLanguage(req.body?.language)
       ? req.body.language
       : farmer?.preferredLanguage || 'en';
-    const rawContext =
-      typeof req.body?.context === 'object' && req.body.context !== null ? req.body.context : {};
+    const rawContextObj =
+      typeof req.body?.context === 'object' && req.body.context !== null && !Array.isArray(req.body.context)
+        ? (req.body.context as Record<string, unknown>)
+        : {};
+    const safeClientContext: Record<string, unknown> = {};
+    for (const key of ['weather', 'cropRisk', 'marketPrices']) {
+      if (key in rawContextObj) {
+        safeClientContext[key] = rawContextObj[key];
+      }
+    }
     const rawHistory: ChatHistoryTurn[] = Array.isArray(req.body?.history)
       ? req.body.history
           .slice(-6)
@@ -846,6 +873,7 @@ async function startServer() {
     }
 
     const groundedContext = {
+      ...safeClientContext,
       cropName: farm?.cropName || 'Unknown',
       landSizeAcres: farm?.landSize || null,
       sowingDate: farm?.sowingDate || null,
@@ -864,7 +892,6 @@ async function startServer() {
             locationSource: farm?.locationSource,
           }
         : null,
-      ...rawContext,
     };
 
     const persistRecommendation = (rec: AIRecommendation) => {

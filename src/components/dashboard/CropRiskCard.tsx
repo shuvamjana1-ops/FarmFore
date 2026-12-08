@@ -47,7 +47,7 @@ export const CropRiskCard: React.FC<CropRiskCardProps> = ({ cropName, risk, load
     <DashboardCard variant="default" interactive className="flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
+          <h2 className="font-display me-title-h3 font-semibold text-[#D6F7E8]">
             {t.dashboard.cropRiskCardTitle}
           </h2>
           {risk && (
@@ -66,7 +66,7 @@ export const CropRiskCard: React.FC<CropRiskCardProps> = ({ cropName, risk, load
               className={`inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 ${activeRiskMeta.bg}`}
             >
               <RiskIcon className={`w-5 h-5 shrink-0 ${activeRiskMeta.color}`} aria-hidden="true" />
-              <span className={`font-display text-lg font-bold ${activeRiskMeta.color}`}>
+              <span className={`font-display text-lg font-semibold ${activeRiskMeta.color}`}>
                 {activeRiskMeta.text}
               </span>
             </div>

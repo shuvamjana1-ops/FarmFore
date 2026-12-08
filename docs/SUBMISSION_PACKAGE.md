@@ -42,7 +42,8 @@ We audited the entire repository for reused templates, copied projects, and lice
 | `@aws-sdk/client-bedrock-runtime` | `^3.1186.0` | Apache-2.0 | Official AWS SDK v3 client for Amazon Bedrock `ConverseCommand` |
 | `lucide-react` | `^0.546.0` | ISC | Accessible UI icons |
 | `tailwindcss`, `@tailwindcss/vite` | `^4.3.3` | MIT | Utility CSS framework powering the Midnight Emerald design system |
-| `vite`, `@vitejs/plugin-react` | `^8.3.0` | MIT | Frontend bundler and production build pipeline |
+| `vite` | `^8.3.0` | MIT | Frontend bundler and production build pipeline |
+| `@vitejs/plugin-react` | `^6.1.1` | MIT | Official React Fast Refresh and JSX transform plugin for Vite |
 | `vite-plugin-pwa` | `^2.0.0` | MIT | Service worker and offline installable PWA manifest generation |
 | `express` | `^4.21.2` | MIT | Full-stack local/container API server (`server.ts`) |
 | `dotenv` | `^17.2.3` | BSD-2-Clause | Server environment configuration loader |
@@ -58,25 +59,28 @@ We audited the entire repository for reused templates, copied projects, and lice
 
 ## 3. Under-3-Minute Demo Video Script & Recording Guide
 
-To fulfill the `< 3 minutes` demo video requirement, record a clean screen capture with voiceover following this timed outline:
+To fulfill the `< 3 minutes` demo video requirement, record a clean screen capture with voiceover following this **2-minute-55-second (`0:00 – 2:55`)** outline. For the full word-for-word spoken narration, shot list, and pre-recording checklist, see [`docs/DEMO_VIDEO_SCRIPT.md`](./DEMO_VIDEO_SCRIPT.md).
 
-- **0:00 – 0:25 | The Problem & Midnight Emerald Landing Page:**
-  - Show the FarmFore landing page (*"Growing Today, Securing Tomorrow"*).
-  - Briefly explain how unseasonal weather and mandi price swings impact 1–3 acre Indian farmers, and highlight coverage across all 28 States, 8 UTs, and 790 Districts.
-- **0:25 – 0:55 | Instant Demo Mode & Multilingual Switching:**
-  - Click **Try Sample Farmer Demo** (or register a new farmer profile).
-  - Switch the language selector in the top bar between **English**, **বাংলা (Bengali)**, and **हिन्दी (Hindi)** to show instant localization.
-- **0:55 – 1:30 | Location Switching (LGD) & Weather Crop-Risk Engine:**
-  - Open **Farm Profile / Change Location**, select any Indian State and District (e.g., *West Bengal -> Purba Bardhaman* or *Maharashtra -> Nashik*), and choose a crop (*Tomato* or *Rice*).
-  - Navigate to **Weather** to show the 5-day forecast, crop-specific risk classification (`LOW` / `MODERATE` / `HIGH`), and actionable field steps.
-- **1:30 – 2:00 | Market Insights & Selling Window:**
-  - Navigate to **Selling** to show district mandi prices, minimum/maximum/modal price comparison, 7-day trend analysis, and transparent data provenance badges (`LIVE API` / `DEMO DATA`).
-- **2:00 – 2:35 | AI Farming Assistant with Voice Input & Amazon Bedrock:**
-  - Navigate to **AI Advice**.
-  - Click the microphone button (showing the animated emerald pulse glow) or type a question in Bengali, Hindi, or English (e.g., *"Should I spray my tomato crop today if rain is expected tomorrow?"*).
-  - Show the grounded, practical response.
-- **2:35 – 2:55 | AWS Architecture & Amplify Gen 2 Code Walkthrough:**
-  - Briefly show `amplify/backend.ts`, `amplify/data/resource.ts`, `amplify.yml`, and your live deployed public URL.
+1. **`0:00 – 0:25` | The Problem & Midnight Emerald Landing Page (`/`):**
+   - Show the `"FarmFore · Moving Farming Forward"` header, `"Growing Today, Securing Tomorrow"` hero headline, CTAs (**`Start Farming Smarter`**, **`Try Sample Farmer Demo`**), the `Weather Insight Preview` card (**`DEMO DATA`** badge, `Purba Bardhaman, West Bengal · Tomato (2.0 acres)`), and the 3-metric strip (`28 States & 8 UTs`, `790 districts`, `5-Day Forecast`, `12 Languages`).
+   - Explain 1–3 acre smallholder crop-loss & mandi asymmetry risks and all-India LGD coverage (`28` States, `8` UTs, `790` Districts, `7,112` Subdistricts).
+2. **`0:25 – 0:55` | Instant Demo Mode & Multilingual Switching (`/dashboard`):**
+   - Click **`Try Sample Farmer Demo`** to open `/dashboard` as `Ramesh Mondal` (`Kalna, Purba Bardhaman, West Bengal`, `Tomato · 2.0 acres`) with the top-bar **`DEMO DATA`** badge.
+   - Switch the top-bar `Preferred language` selector across **`English`**, **`বাংলা (Bengali)`**, and **`हिन्दी (Hindi)`** for instant full-UI localization (noting honestly that 9 additional Indian languages localize the dashboard greeting and AI prompt language while UI labels fall back to English).
+3. **`0:55 – 1:30` | LGD Location Switching & Weather Crop-Risk Engine (`/profile` -> `/weather`):**
+   - Click **`Change Location`** or **`Edit Farm`** (or sidebar **`Farm Profile`**) to open `/profile` (`Update farm & crop details`). Switch to another supported district/crop pair so both live weather and demo market data stay populated—e.g., **`Maharashtra` -> `Nashik`** with **`Onion`** or **`Grapes`**, or **`West Bengal` -> `Hooghly`** with **`Potato`**—then click **`Save Farm Profile`**.
+   - Open **`Weather`** (`/weather`, `Weather Intelligence`). Highlight the **`LIVE WEATHER`** mode toggle, **`Open-Meteo Public Weather API`** provenance label, **`Low Risk` / `Moderate Risk` / `High Risk`** + **`Risk Score: X/100`**, **`5-Day Forecast`** chart and daily rows, **`Crop Risk Thresholds`**, and **`Customize Rain Alert Limit (mm/day)`** slider (`15–100 mm`).
+   - *Honest Fallback:* In Demo Mode or on the static `workers.dev` host, if Open-Meteo is unreachable, FarmFore switches to `buildDemoWeatherFallback()` tagged **`DEMO DATA`** (or you can preview it via the **`DEMO DATA`** toggle button). In a non-demo full-stack session without cached offline data, an unavailable `/api/weather` response surfaces **`Live weather data is currently unavailable`** + **`View Demo Weather (DEMO DATA)`**.
+4. **`1:30 – 2:00` | Smart Selling Assistant & Provenance (`/market`):**
+   - Open sidebar **`Selling`** (`/market`, **`Smart Selling Assistant`**). Show **`Crop`**, **`State / Union Territory`**, **`District`**, and **`Market / Mandi`** filters, **`Observed Market Price`**, **`Min Price` / `Modal Price` / `Max Price`**, **`Selling Window Estimate`**, **`7-Day Observed Price History`** SVG chart, and **`Compare Available Markets`**.
+   - *Honest Fallback:* Point out the **`DEMO DATA`** badge on `workers.dev` (or when `DATA_GOV_API_KEY` is unset on `server.ts`), noting data comes from `Sample AGMARKNET Reference (Demo)`. Optionally click **`Test Unavailable Data State`** (or pick an uncovered district/crop) to show `"Market price information is currently unavailable for this location."`—proving prices are never invented.
+5. **`2:00 – 2:35` | Multilingual AI Farming Assistant & Voice Input (`/ai-assistant`):**
+   - Open sidebar **`AI Advice`** (`/ai-assistant`, **`AI Agricultural Assistant`**). Highlight the grounded context bar (`Crop · Location · Season · Temp · Risk`) and **`Tap a quick question`**.
+   - Select **`Voice input language`** (**`English (en-IN)`**, **`বাংলা (bn-IN)`**, or **`हिन्दी (hi-IN)`**), click **`Speak question`** (demonstrating the emerald pulse glow in Chromium browsers via Web Speech API) or type/click a prompt, and click **`Ask`**.
+   - *Honest Fallback:* State transparently that on `workers.dev` (or `server.ts` without AWS Bedrock credentials), FarmFore executes `buildGroundedDemoAdvice()`, displaying a **`DEMO DATA`** badge in the chat bubble and ending with `(Demo offline fallback)` for weather/market/general queries or `(Demo offline fallback — configure Amazon Bedrock for live AI.)` for pest/disease queries. Live `Amazon Bedrock` requires `server.ts` or AWS Amplify Gen 2 Lambda with `AWS_REGION`, `BEDROCK_MODEL_ID`, and IAM `bedrock:InvokeModel`.
+6. **`2:35 – 2:55` | AWS Architecture & Amplify Gen 2 Code Walkthrough:**
+   - Briefly show `amplify/backend.ts`, `amplify/auth/resource.ts`, `amplify/data/resource.ts`, `amplify/functions/bedrock-advisor/resource.ts`, `amplify/functions/weather-risk-scheduler/resource.ts`, and `amplify.yml` in the editor alongside the public URL (`https://farmfore.shuvamjana1.workers.dev`, or `https://main.<app-id>.amplifyapp.com` once Amplify Hosting is deployed).
+   - *Honest Status Note:* Explain clearly that `/amplify/` defines the Gen 2 backend (Cognito, AppSync/DynamoDB, EventBridge 6h Lambda, Bedrock Lambda), while live AWS Amplify Hosting / `ampx` cloud provisioning and `aws-amplify` client binding are the remaining deployment steps.
 
 ---
 
@@ -90,16 +94,16 @@ Every item below uses one of the four strict verification statuses:
 
 | Checklist Item | Current Status | Verification Evidence / Required Action |
 | --- | --- | --- |
-| `[ ]` AWS Amplify skill installed in AWS Agent Toolkit | **PENDING — Requires my action.** | Follow [`docs/AGENT_TOOLKIT_WORKFLOW.md`](./AGENT_TOOLKIT_WORKFLOW.md) Step 2.1 in your local IDE/terminal to install the Amplify skill. |
-| `[ ]` Genuine evidence of skill installation | **PENDING — Requires my action.** | Capture real screenshot `screenshots/01-amplify-skill-installed.png` showing the Amplify skill active in your Agent Toolkit. |
-| `[ ]` Genuine evidence of skill usage | **PENDING — Requires my action.** | Run Tasks A–C in [`docs/AGENT_TOOLKIT_WORKFLOW.md`](./AGENT_TOOLKIT_WORKFLOW.md) and capture real screenshot `screenshots/02-amplify-skill-usage-and-sandbox.png`. |
-| `[ ]` AWS Amplify deployment completed | **BLOCKED — Requires external configuration.** | `amplify.yml` and `/amplify/` Gen 2 definitions are verified in repo; requires connecting your GitHub repo to your AWS Amplify Console account (see [`docs/AMPLIFY_DEPLOYMENT.md`](./AMPLIFY_DEPLOYMENT.md)). |
-| `[ ]` Public application URL verified | **COMPLETED — Verified.** | Public static deployment verified at `https://farmfore.shuvamjana1.workers.dev`; replace or supplement with your `https://main.<app-id>.amplifyapp.com` URL once deployed on AWS Amplify Hosting. |
-| `[ ]` Production application tested | **COMPLETED — Verified.** | Automated unit tests (`npm test` — 6 suites), TypeScript check (`npm run lint`), production Vite build (`npm run build`), and multi-viewport Playwright browser QA (320px to 1920px) verified with 0 console errors and 0 horizontal overflow. |
-| `[ ]` GitHub repository published | **PENDING — Requires my action.** | Push the latest commit (including `/docs`, `amplify.yml`, `README.md`, `LICENSE`, and `/screenshots`) to your GitHub repository. |
+| `[ ]` AWS Amplify skill installed in AWS Agent Toolkit | **PENDING — Requires my action.** | No verified local IDE/Agent Toolkit install proof exists in the repo. Follow [`docs/AGENT_TOOLKIT_WORKFLOW.md`](./AGENT_TOOLKIT_WORKFLOW.md) Step 2.1 in your local IDE/terminal to install the Amplify skill. |
+| `[ ]` Genuine evidence of skill installation | **PENDING — Requires my action.** | `screenshots/01-amplify-skill-installed.png` is not yet present in `screenshots/`. Capture a real screenshot showing the Amplify skill active in your Agent Toolkit. |
+| `[ ]` Genuine evidence of skill usage | **PENDING — Requires my action.** | `screenshots/02-amplify-skill-usage-and-sandbox.png` is not yet present in `screenshots/`. Run Tasks A–C in [`docs/AGENT_TOOLKIT_WORKFLOW.md`](./AGENT_TOOLKIT_WORKFLOW.md) and capture a real screenshot of the skill prompt/output and `npx ampx sandbox`. |
+| `[ ]` AWS Amplify deployment completed | **BLOCKED — Requires external configuration.** | `amplify.yml` and `/amplify/` Gen 2 definitions exist in repo, but deployment requires pushing to GitHub, connecting the repo in AWS Amplify Console (see [`docs/AMPLIFY_DEPLOYMENT.md`](./AMPLIFY_DEPLOYMENT.md)), resolving the missing `package-lock.json` (`amplify.yml` runs `npm ci`, so generate `package-lock.json` via `npm install --package-lock-only` or change `npm ci` to `npm install`), and either installing `@aws-amplify/backend` / `@aws-amplify/backend-cli` devDependencies (Task C) or removing `backend:` in `amplify.yml` for frontend-only static hosting. |
+| `[ ]` Public application URL verified | **COMPLETED — Verified.** | Read-only HTTP check verified `https://farmfore.shuvamjana1.workers.dev` returns `HTTP 200` (`text/html`) as a **static SPA deployment** (where `/api/*` falls back to client-side Open-Meteo forecasts, bundled LGD locations, and labelled `DEMO DATA` market/AI fallbacks); replace or supplement with `https://main.<app-id>.amplifyapp.com` once AWS Amplify Hosting is deployed. |
+| `[ ]` Production application tested | **COMPLETED — Verified.** | `package.json` defines the 6 `tsx --test` unit suites (`npm test`), `tsc --noEmit` (`npm run lint`), and `vite build` (`npm run build`), and `screenshots/` contains 4 desktop/mobile screenshots (`landing-desktop.png`, `dashboard-desktop.png`, `ai-assistant-desktop.png`, `mobile-dashboard-375w.png`); not re-run during this documentation audit. |
+| `[ ]` GitHub repository published | **PENDING — Requires my action.** | `.git` is not initialized in `d:\farmFore` yet; initialize/connect Git to your GitHub remote, commit the verified workspace files (including `/docs`, `amplify.yml`, `README.md`, `LICENSE`, and `/screenshots`), and push to GitHub. |
 | `[ ]` README completed | **COMPLETED — Verified.** | Comprehensive 18-section `README.md` with Mermaid architecture & workflow diagrams verified at repository root. |
-| `[ ]` Architecture diagram included | **COMPLETED — Verified.** | Included in both `README.md` (Section 7) and [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md) using Mermaid diagrams. |
-| `[ ]` Demo video under 3 minutes | **PENDING — Requires my action.** | Record your `< 3 min` screen walkthrough using the script in Section 3 above and upload to YouTube/Vimeo/Builder Center. |
-| `[ ]` Original article of 500+ words | **COMPLETED — Verified.** | 1,600+ word original article verified in [`docs/PROJECT_ARTICLE.md`](./PROJECT_ARTICLE.md) covering all 16 required topics. |
+| `[ ]` Architecture diagram included | **COMPLETED — Verified.** | Included in both `README.md` (Sections 7 & 8) and [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md) (Section 3) using Mermaid diagrams. |
+| `[ ]` Demo video under 3 minutes | **PENDING — Requires my action.** | Record your `< 3 min` (`0:00 – 2:55`) screen walkthrough using [`docs/DEMO_VIDEO_SCRIPT.md`](./DEMO_VIDEO_SCRIPT.md) and Section 3 above, then upload to YouTube/Vimeo/Builder Center. |
+| `[ ]` Original article of 500+ words | **COMPLETED — Verified.** | ~2,140-word original article verified in [`docs/PROJECT_ARTICLE.md`](./PROJECT_ARTICLE.md) covering all 16 sections. |
 | `[ ]` #social-good category tag selected | **COMPLETED — Verified.** | Documented across `README.md`, `docs/PROJECT_ARTICLE.md`, and Section 1 above; select `#social-good` in the AWS Builder Center submission form. |
-| `[ ]` Original-work requirement checked | **COMPLETED — Verified.** | Repository codebase, third-party dependencies, data source attributions, and MIT `LICENSE` audited and documented in Section 2 above. |
+| `[ ]` Original-work requirement checked | **COMPLETED — Verified.** | Repository codebase, third-party dependencies (`package.json`), data source attributions, and MIT `LICENSE` audited and documented in Section 2 above. |

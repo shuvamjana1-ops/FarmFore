@@ -26,7 +26,7 @@ export const PrimaryButton: React.FC<ButtonProps> = ({
 }) => (
   <button
     type={type}
-    className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap shrink-0 transition-all duration-150 bg-[#2E7D5B] text-[#F2FDF8] hover:bg-[#5EBE97] hover:text-[#071D16] active:bg-[#5EBE97] active:text-[#071D16] border border-[#5EBE97]/30 hover:border-[#5EBE97] shadow-[0_8px_24px_-12px_rgba(94,190,151,0.45)] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071D16] ${SIZE_MAP[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+    className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 bg-[#2E7D5B] text-[#F2FDF8] hover:bg-[#5EBE97] hover:text-[#071D16] active:bg-[#5EBE97] active:text-[#071D16] border border-[#5EBE97]/30 hover:border-[#5EBE97] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071D16] ${SIZE_MAP[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
     {...props}
   >
     {children}
@@ -43,7 +43,7 @@ export const SecondaryButton: React.FC<ButtonProps> = ({
 }) => (
   <button
     type={type}
-    className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap shrink-0 transition-all duration-150 bg-[#174D38]/85 text-[#D6F7E8] hover:bg-[#2E7D5B]/55 hover:border-[#5EBE97]/60 border border-[#5EBE97]/24 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071D16] ${SIZE_MAP[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+    className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap shrink-0 transition-colors duration-150 bg-[#174D38]/85 text-[#D6F7E8] hover:bg-[#2E7D5B]/55 hover:border-[#5EBE97]/60 border border-[#5EBE97]/24 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071D16] ${SIZE_MAP[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
     {...props}
   >
     {children}
@@ -120,7 +120,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         <p className="text-xs font-medium text-[#A6D2C1]">{label}</p>
         {icon && <span className="text-[#5EBE97] shrink-0">{icon}</span>}
       </div>
-      <p className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${valueColor}`}>
+      <p className={`mt-1.5 font-display text-2xl font-semibold tabular-nums ${valueColor}`}>
         {value}
       </p>
       {subtext && <p className="mt-1 text-xs text-[#82B3A0]">{subtext}</p>}
@@ -136,7 +136,7 @@ export const LoadingSkeleton: React.FC<{ lines?: number; className?: string }> =
   lines = 3,
   className = '',
 }) => (
-  <div className={`space-y-3 animate-pulse ${className}`} aria-busy="true">
+  <div className={`space-y-3 ${className}`} aria-busy="true">
     {Array.from({ length: lines }).map((_, idx) => (
       <div
         key={idx}
@@ -246,7 +246,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
   id,
   label,
   placeholder,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder = 'Search',
   value,
   options,
   onChange,

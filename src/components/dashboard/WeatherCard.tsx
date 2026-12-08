@@ -37,7 +37,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
     <DashboardCard variant="default" interactive className="me-cq-card flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h2 className="font-display me-title-h3 font-bold text-[#D6F7E8]">
+          <h2 className="font-display me-title-h3 font-semibold text-[#D6F7E8]">
             {t.dashboard.weatherCardTitle}
           </h2>
           {weather && (

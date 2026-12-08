@@ -48,7 +48,64 @@ const CLIENT_ACCOUNTS_STORAGE_KEY = 'farmfore_client_accounts_v1';
 interface ClientStoredAccount {
   farmer: Farmer;
   farm: Farm | null;
-  password: string;
+  passwordSalt: string;
+  passwordHash: string;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function hashClientPassword(
+  password: string,
+  saltHex?: string
+): Promise<{ salt: string; hash: string }> {
+  const cryptoApi = globalThis.crypto;
+  const actualSalt =
+    saltHex ||
+    (cryptoApi?.getRandomValues
+      ? bytesToHex(cryptoApi.getRandomValues(new Uint8Array(16)))
+      : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`);
+
+  if (cryptoApi?.subtle) {
+    const enc = new TextEncoder();
+    const keyMaterial = await cryptoApi.subtle.importKey(
+      'raw',
+      enc.encode(password),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const derivedBits = await cryptoApi.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: enc.encode(actualSalt),
+        iterations: 100_000,
+        hash: 'SHA-256',
+      },
+      keyMaterial,
+      256
+    );
+    return { salt: actualSalt, hash: `pbkdf2:${bytesToHex(new Uint8Array(derivedBits))}` };
+  }
+
+  // Fallback only when WebCrypto SubtleCrypto is unavailable (e.g. non-secure HTTP context)
+  let h1 = 0x811c9dc5;
+  const input = `${actualSalt}:${password}`;
+  for (let i = 0; i < input.length; i++) {
+    h1 ^= input.charCodeAt(i);
+    h1 = Math.imul(h1, 0x01000193);
+  }
+  return { salt: actualSalt, hash: `fnv1a:${(h1 >>> 0).toString(16)}` };
 }
 
 function loadClientAccounts(): Record<string, ClientStoredAccount> {
@@ -302,10 +359,12 @@ export const apiClient = {
         isDemo: false,
         createdAt: new Date().toISOString(),
       };
+      const { salt, hash } = await hashClientPassword(input.password);
       accounts[cleanEmail] = {
         farmer,
         farm: null,
-        password: input.password,
+        passwordSalt: salt,
+        passwordHash: hash,
       };
       saveClientAccounts(accounts);
       clientActiveFarmer = farmer;
@@ -339,7 +398,11 @@ export const apiClient = {
       const cleanEmail = input.email.trim().toLowerCase();
       const accounts = loadClientAccounts();
       const stored = accounts[cleanEmail];
-      if (!stored || stored.password !== input.password) {
+      if (!stored || !stored.passwordSalt || !stored.passwordHash) {
+        throw new ApiError('Invalid email or password.', 401);
+      }
+      const { hash: candidateHash } = await hashClientPassword(input.password, stored.passwordSalt);
+      if (!timingSafeHexEqual(candidateHash, stored.passwordHash)) {
         throw new ApiError('Invalid email or password.', 401);
       }
       clientActiveFarmer = stored.farmer;

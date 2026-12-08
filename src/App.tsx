@@ -66,7 +66,7 @@ const NotificationsView = lazy(() =>
 const localDemoMarketProvider = new DemoMarketDataProvider();
 
 const RouteFallbackSkeleton: React.FC = () => (
-  <div className="space-y-4 animate-pulse" aria-busy="true">
+  <div className="space-y-4" aria-busy="true">
     <div className="h-24 rounded-2xl bg-[#0E3B2E] border border-[#5EBE97]/15" />
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="h-44 rounded-2xl bg-[#174D38]/75 border border-[#5EBE97]/15" />

@@ -270,11 +270,11 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
 
       <main className="flex-1 me-container-narrow py-10 sm:py-14 space-y-8">
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5EBE97]">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#5EBE97]">
             <Icon className="w-4 h-4" aria-hidden="true" />
             <span>{content.eyebrow}</span>
           </div>
-          <h1 className="font-display font-bold tracking-tight text-[#D6F7E8] me-title-h1">
+          <h1 className="font-display font-semibold tracking-tight text-[#D6F7E8] me-title-h1">
             {content.title}
           </h1>
           <p className="text-[length:var(--text-body-lg)] text-[#A6D2C1] leading-relaxed max-w-2xl">
@@ -285,7 +285,7 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
         <div className="space-y-4">
           {content.sections.map((sec) => (
             <DashboardCard key={sec.heading}>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[#D6F7E8]">
+              <h2 className="font-display text-lg sm:text-xl font-semibold text-[#D6F7E8]">
                 {sec.heading}
               </h2>
               <p className="mt-2.5 text-sm sm:text-base text-[#A6D2C1] leading-relaxed">
@@ -299,7 +299,7 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
           <DashboardCard variant="deep" className="border-[#5EBE97]/30">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="min-w-0">
-                <h2 className="font-display text-lg font-bold text-[#D6F7E8]">
+                <h2 className="font-display text-lg font-semibold text-[#D6F7E8]">
                   Ready to explore FarmFore for your district?
                 </h2>
                 <p className="mt-1 text-sm text-[#A6D2C1]">
