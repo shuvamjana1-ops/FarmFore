@@ -1,0 +1,53 @@
+/* ==========================================================================
+   FARMFORE — GLOBAL BASE RULES & DARK-MODE OPTICAL COMPENSATION
+   ========================================================================== */
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--color-midnight);
+    color: var(--color-soft-mint);
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-midnight);
+    color: var(--color-soft-mint);
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Ensure native select dropdown options stay legible on dark emerald surfaces */
+  select,
+  option,
+  optgroup {
+    background-color: var(--color-deep-emerald);
+    color: var(--color-soft-mint);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

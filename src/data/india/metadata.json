@@ -1,0 +1,24 @@
+{
+  "country": "India",
+  "countryCode": "IN",
+  "source": "Local Government Directory (LGD), Ministry of Panchayati Raj, Government of India",
+  "sourceUrl": "https://lgdirectory.gov.in/",
+  "archiveMirror": "https://github.com/ramSeraph/opendata/releases/tag/lgd-latest",
+  "datasetVersion": "lgd-2026-12-08",
+  "lastUpdated": "2026-12-08",
+  "importedAt": "2026-12-08T17:29:23.130Z",
+  "counts": {
+    "states": 28,
+    "unionTerritories": 8,
+    "totalStatesAndUTs": 36,
+    "districts": 790,
+    "subdistricts": 7112
+  },
+  "validation": {
+    "duplicateStateCodes": 0,
+    "duplicateDistrictCodes": 0,
+    "duplicateSubdistrictCodes": 0,
+    "orphanDistricts": 0,
+    "orphanSubdistricts": 0
+  }
+}

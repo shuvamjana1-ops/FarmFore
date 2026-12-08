@@ -1,0 +1,541 @@
+[
+  {
+    "code": "35",
+    "name": "Andaman And Nicobar Islands",
+    "type": "UT",
+    "version": 1,
+    "census2011Code": "35",
+    "aliases": [
+      "Andaman & Nicobar",
+      "A&N Islands"
+    ],
+    "bounds": [
+      6.4,
+      14,
+      92,
+      94.5
+    ]
+  },
+  {
+    "code": "28",
+    "name": "Andhra Pradesh",
+    "type": "STATE",
+    "version": 2,
+    "census2011Code": "28",
+    "aliases": [
+      "AP"
+    ],
+    "bounds": [
+      12.5,
+      19.3,
+      76.6,
+      84.9
+    ]
+  },
+  {
+    "code": "12",
+    "name": "Arunachal Pradesh",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "12",
+    "bounds": [
+      26.5,
+      29.6,
+      91.4,
+      97.5
+    ]
+  },
+  {
+    "code": "18",
+    "name": "Assam",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "18",
+    "aliases": [
+      "AS"
+    ],
+    "bounds": [
+      24,
+      28.1,
+      89.6,
+      96.2
+    ]
+  },
+  {
+    "code": "10",
+    "name": "Bihar",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "10",
+    "bounds": [
+      24.2,
+      27.6,
+      83.2,
+      88.4
+    ]
+  },
+  {
+    "code": "4",
+    "name": "Chandigarh",
+    "type": "UT",
+    "version": 1,
+    "census2011Code": "4",
+    "bounds": [
+      30.6,
+      30.85,
+      76.65,
+      76.9
+    ]
+  },
+  {
+    "code": "22",
+    "name": "Chhattisgarh",
+    "localName": "छत्तीसगढ़",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "22",
+    "bounds": [
+      17.7,
+      24.2,
+      80.1,
+      84.5
+    ]
+  },
+  {
+    "code": "7",
+    "name": "Delhi",
+    "type": "UT",
+    "version": 1,
+    "census2011Code": "7",
+    "aliases": [
+      "New Delhi",
+      "NCT of Delhi",
+      "NCT Delhi"
+    ],
+    "bounds": [
+      28.35,
+      28.95,
+      76.8,
+      77.4
+    ]
+  },
+  {
+    "code": "30",
+    "name": "Goa",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "30",
+    "bounds": [
+      14.8,
+      15.9,
+      73.6,
+      74.4
+    ]
+  },
+  {
+    "code": "24",
+    "name": "Gujarat",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "24",
+    "aliases": [
+      "GJ"
+    ],
+    "bounds": [
+      20,
+      24.8,
+      68.1,
+      74.6
+    ]
+  },
+  {
+    "code": "6",
+    "name": "Haryana",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "6",
+    "bounds": [
+      27.6,
+      31,
+      74.4,
+      77.7
+    ]
+  },
+  {
+    "code": "2",
+    "name": "Himachal Pradesh",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "2",
+    "bounds": [
+      30.3,
+      33.3,
+      75.5,
+      79.1
+    ]
+  },
+  {
+    "code": "1",
+    "name": "Jammu And Kashmir",
+    "type": "UT",
+    "version": 3,
+    "census2011Code": "1",
+    "aliases": [
+      "J&K",
+      "Jammu & Kashmir"
+    ],
+    "bounds": [
+      32.2,
+      35.2,
+      73.5,
+      76.8
+    ]
+  },
+  {
+    "code": "20",
+    "name": "Jharkhand",
+    "localName": "झारखंड",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "20",
+    "bounds": [
+      21.9,
+      25.4,
+      83.2,
+      87.9
+    ]
+  },
+  {
+    "code": "29",
+    "name": "Karnataka",
+    "localName": "ಕರ್ನಾಟಕ",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "29",
+    "aliases": [
+      "KA"
+    ],
+    "bounds": [
+      11.5,
+      18.6,
+      74,
+      78.7
+    ]
+  },
+  {
+    "code": "32",
+    "name": "Kerala",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "32",
+    "aliases": [
+      "KL"
+    ],
+    "bounds": [
+      8.1,
+      12.9,
+      74.8,
+      77.5
+    ]
+  },
+  {
+    "code": "37",
+    "name": "Ladakh",
+    "type": "UT",
+    "version": 1,
+    "census2011Code": "0",
+    "bounds": [
+      32.2,
+      37.2,
+      75.5,
+      80.2
+    ]
+  },
+  {
+    "code": "31",
+    "name": "Lakshadweep",
+    "type": "UT",
+    "version": 1,
+    "census2011Code": "31",
+    "bounds": [
+      8,
+      12.6,
+      71.5,
+      74.2
+    ]
+  },
+  {
+    "code": "23",
+    "name": "Madhya Pradesh",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "23",
+    "aliases": [
+      "MP"
+    ],
+    "bounds": [
+      21,
+      26.9,
+      73.9,
+      82.9
+    ]
+  },
+  {
+    "code": "27",
+    "name": "Maharashtra",
+    "localName": "महाराष्ट्र",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "27",
+    "aliases": [
+      "MH"
+    ],
+    "bounds": [
+      15.5,
+      22.1,
+      72.5,
+      81
+    ]
+  },
+  {
+    "code": "14",
+    "name": "Manipur",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "14",
+    "bounds": [
+      23.8,
+      25.8,
+      93,
+      94.8
+    ]
+  },
+  {
+    "code": "17",
+    "name": "Meghalaya",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "17",
+    "bounds": [
+      25,
+      26.2,
+      89.8,
+      92.9
+    ]
+  },
+  {
+    "code": "15",
+    "name": "Mizoram",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "15",
+    "bounds": [
+      21.9,
+      24.6,
+      92.2,
+      93.5
+    ]
+  },
+  {
+    "code": "13",
+    "name": "Nagaland",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "13",
+    "bounds": [
+      25.1,
+      27.1,
+      93.3,
+      95.3
+    ]
+  },
+  {
+    "code": "21",
+    "name": "Odisha",
+    "localName": "ଓଡ଼ିଶା",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "21",
+    "aliases": [
+      "Orissa"
+    ],
+    "bounds": [
+      17.7,
+      22.7,
+      81.3,
+      87.6
+    ]
+  },
+  {
+    "code": "34",
+    "name": "Puducherry",
+    "type": "UT",
+    "version": 1,
+    "census2011Code": "34",
+    "aliases": [
+      "Pondicherry"
+    ],
+    "bounds": [
+      10.7,
+      17,
+      75.4,
+      82.3
+    ]
+  },
+  {
+    "code": "3",
+    "name": "Punjab",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "3",
+    "aliases": [
+      "PB"
+    ],
+    "bounds": [
+      29.5,
+      32.6,
+      73.8,
+      77
+    ]
+  },
+  {
+    "code": "8",
+    "name": "Rajasthan",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "8",
+    "bounds": [
+      23,
+      30.3,
+      69.4,
+      78.3
+    ]
+  },
+  {
+    "code": "11",
+    "name": "Sikkim",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "11",
+    "bounds": [
+      27,
+      28.2,
+      88,
+      89
+    ]
+  },
+  {
+    "code": "33",
+    "name": "Tamil Nadu",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "33",
+    "aliases": [
+      "Tamilnadu"
+    ],
+    "bounds": [
+      8,
+      13.7,
+      76.2,
+      80.4
+    ]
+  },
+  {
+    "code": "36",
+    "name": "Telangana",
+    "localName": "తెలంగాణ",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "0",
+    "aliases": [
+      "TS"
+    ],
+    "bounds": [
+      15.8,
+      19.9,
+      77.2,
+      81.4
+    ]
+  },
+  {
+    "code": "38",
+    "name": "The Dadra And Nagar Haveli And Daman And Diu",
+    "type": "UT",
+    "version": 1,
+    "census2011Code": "0",
+    "aliases": [
+      "Daman and Diu",
+      "Dadra and Nagar Haveli",
+      "DNHDD"
+    ],
+    "bounds": [
+      20,
+      20.8,
+      70.8,
+      73.3
+    ]
+  },
+  {
+    "code": "16",
+    "name": "Tripura",
+    "localName": "ত্রিপুরা",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "16",
+    "bounds": [
+      22.9,
+      24.6,
+      91.1,
+      92.4
+    ]
+  },
+  {
+    "code": "9",
+    "name": "Uttar Pradesh",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "9",
+    "aliases": [
+      "UP"
+    ],
+    "bounds": [
+      23.8,
+      30.5,
+      77,
+      84.7
+    ]
+  },
+  {
+    "code": "5",
+    "name": "Uttarakhand",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "5",
+    "aliases": [
+      "Uttaranchal"
+    ],
+    "bounds": [
+      28.7,
+      31.5,
+      77.5,
+      81.1
+    ]
+  },
+  {
+    "code": "19",
+    "name": "West Bengal",
+    "type": "STATE",
+    "version": 1,
+    "census2011Code": "19",
+    "aliases": [
+      "WB",
+      "Paschim Banga"
+    ],
+    "bounds": [
+      21.4,
+      27.3,
+      85.8,
+      89.9
+    ]
+  }
+]

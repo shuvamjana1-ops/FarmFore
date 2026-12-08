@@ -1,0 +1,690 @@
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { useI18n } from './hooks/useI18n';
+import { AppShell } from './layouts/AppShell';
+import { LandingPage } from './pages/LandingPage';
+import { AuthPage } from './features/authentication/AuthPage';
+import { DashboardView } from './features/dashboard/DashboardView';
+import { calculateCropRisk } from './features/crop-risk/riskEngine';
+import { DemoMarketDataProvider } from './features/market-insights/marketProvider';
+import { computeSellingWindow } from './features/market-insights/sellingWindow';
+import { buildLocationAwareFarmContext } from './features/recommendations/locationAwareAI';
+import { apiClient } from './services/apiClient';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from './services/offlineCache';
+import {
+  buildDemoNotifications,
+  buildDemoWeatherFallback,
+  DEMO_FARM,
+  DEMO_FARMER,
+  getSampleDailyTip,
+} from './services/demoData';
+import type {
+  AIRecommendation,
+  AppRoute,
+  AuthSession,
+  CropRiskAssessment,
+  Farm,
+  Farmer,
+  FarmNotification,
+  Language,
+  SellingWindowEstimate,
+  WeatherSummary,
+} from './types';
+
+// Lazy-load secondary modules so initial bundle stays fast on low-end Android phones
+const OnboardingPage = lazy(() =>
+  import('./features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
+);
+const WeatherView = lazy(() =>
+  import('./features/weather/WeatherView').then((m) => ({ default: m.WeatherView }))
+);
+const MarketInsightsView = lazy(() =>
+  import('./features/market-insights/MarketInsightsView').then((m) => ({
+    default: m.MarketInsightsView,
+  }))
+);
+const AIAssistantView = lazy(() =>
+  import('./features/ai-assistant/AIAssistantView').then((m) => ({
+    default: m.AIAssistantView,
+  }))
+);
+const NotificationsView = lazy(() =>
+  import('./features/notifications/NotificationsView').then((m) => ({
+    default: m.NotificationsView,
+  }))
+);
+
+const localDemoMarketProvider = new DemoMarketDataProvider();
+
+const RouteFallbackSkeleton: React.FC = () => (
+  <div className="space-y-4 animate-pulse" aria-busy="true">
+    <div className="h-24 rounded-2xl bg-[#0E3B2E] border border-[#5EBE97]/15" />
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="h-44 rounded-2xl bg-[#174D38]/75 border border-[#5EBE97]/15" />
+      <div className="h-44 rounded-2xl bg-[#174D38]/75 border border-[#5EBE97]/15" />
+    </div>
+  </div>
+);
+
+export default function App() {
+  const { language, setLanguage, isInitialized } = useI18n();
+
+  const [route, setRoute] = useState<AppRoute>('landing');
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  // Field Intelligence State
+  const [weather, setWeather] = useState<WeatherSummary | null>(null);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [risk, setRisk] = useState<CropRiskAssessment | null>(null);
+  const [weatherMode, setWeatherMode] = useState<'auto' | 'demo'>('auto');
+  const [customRainLimit, setCustomRainLimit] = useState<number | null>(null);
+
+  const [market, setMarket] = useState<SellingWindowEstimate | null>(null);
+  const [marketCrop, setMarketCrop] = useState<string>('Tomato');
+  const [marketState, setMarketState] = useState<string>('');
+  const [marketStateCode, setMarketStateCode] = useState<string>('');
+  const [marketDistrict, setMarketDistrict] = useState<string>('');
+  const [marketDistrictCode, setMarketDistrictCode] = useState<string>('');
+  const [marketName, setMarketName] = useState<string>('');
+  const [marketMode, setMarketMode] = useState<'auto' | 'demo' | 'unavailable'>('auto');
+
+  const [notifications, setNotifications] = useState<FarmNotification[]>([]);
+  const [dailyTip, setDailyTip] = useState<AIRecommendation | null>(null);
+  const [cachedAt, setCachedAt] = useState<string | null>(null);
+  const [loadingData, setLoadingData] = useState(false);
+  const [loadingTip, setLoadingTip] = useState(false);
+  const [tipError, setTipError] = useState<string | null>(null);
+
+  const autostartHandledRef = useRef(false);
+
+  const loadWeatherAndRisk = useCallback(
+    async (
+      farm: Farm,
+      farmerId: string,
+      mode: 'auto' | 'demo',
+      rainLimit: number | null
+    ): Promise<{ weather: WeatherSummary | null; risk: CropRiskAssessment | null; usedCache: boolean }> => {
+      setWeatherError(null);
+      try {
+        const res = await apiClient.fetchWeather({
+          lat: farm.latitude,
+          lon: farm.longitude,
+          crop: farm.cropName,
+          mode,
+          rainLimit: rainLimit ?? undefined,
+        });
+        setWeather(res.weather);
+        setRisk(res.risk);
+        return { weather: res.weather, risk: res.risk, usedCache: false };
+      } catch (err) {
+        if (mode === 'demo') {
+          const fallbackWeather = buildDemoWeatherFallback();
+          const fallbackRisk = calculateCropRisk({
+            cropName: farm.cropName,
+            currentTemperature: fallbackWeather.temperature,
+            currentHumidity: fallbackWeather.humidity,
+            currentRainfallMm: fallbackWeather.rainfall,
+            currentWindSpeedKmh: fallbackWeather.windSpeed,
+            dailyForecast: fallbackWeather.dailyForecast,
+            thresholdOverrides:
+              rainLimit && Number.isFinite(rainLimit)
+                ? {
+                    maxDailyRainMmHigh: rainLimit,
+                    maxDailyRainMmModerate: Math.max(5, Math.round(rainLimit * 0.5)),
+                  }
+                : undefined,
+          });
+          setWeather(fallbackWeather);
+          setRisk(fallbackRisk);
+          return { weather: fallbackWeather, risk: fallbackRisk, usedCache: false };
+        }
+
+        // In live 'auto' mode: try previously cached real snapshot first, otherwise show honest error state
+        const cached = loadOfflineSnapshot(farmerId);
+        if (cached?.weather && cached?.risk) {
+          setWeather(cached.weather);
+          setRisk(cached.risk);
+          setCachedAt(cached.cachedAt);
+          return { weather: cached.weather, risk: cached.risk, usedCache: true };
+        }
+
+        setWeather(null);
+        setRisk(null);
+        setWeatherError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to reach Open-Meteo weather service right now.'
+        );
+        return { weather: null, risk: null, usedCache: false };
+      }
+    },
+    []
+  );
+
+  const loadMarketData = useCallback(
+    async (
+      crop: string,
+      district: string,
+      state: string,
+      selectedMarket: string,
+      mode: 'auto' | 'demo' | 'unavailable',
+      farmerId?: string
+    ): Promise<SellingWindowEstimate | null> => {
+      try {
+        const res = await apiClient.fetchMarket({
+          crop,
+          district,
+          state,
+          market: selectedMarket || undefined,
+          mode,
+        });
+        setMarket(res.estimate);
+        if (res.estimate.marketName) {
+          setMarketName(res.estimate.marketName);
+        }
+        return res.estimate;
+      } catch (err) {
+        if (mode === 'unavailable') {
+          const empty = computeSellingWindow({ observedPrices: [], history: [] });
+          setMarket(empty);
+          return empty;
+        }
+        if (farmerId) {
+          const cached = loadOfflineSnapshot(farmerId);
+          if (cached?.market) {
+            setMarket(cached.market);
+            setCachedAt(cached.cachedAt);
+            return cached.market;
+          }
+        }
+        console.warn('[FarmFore] Market API unavailable, awaiting local DEMO DATA provider:', err);
+        const providerResult = await localDemoMarketProvider.fetchMarketPrices({
+          cropName: crop,
+          district,
+          state,
+          mode,
+        });
+        const estimate = computeSellingWindow({
+          observedPrices: providerResult.observedPrices,
+          history: providerResult.history,
+          selectedMarketName: selectedMarket || undefined,
+        });
+        setMarket(estimate);
+        if (estimate.marketName) {
+          setMarketName(estimate.marketName);
+        }
+        return estimate;
+      }
+    },
+    []
+  );
+
+  const loadNotifications = useCallback(
+    async (farmerId: string, cropName: string): Promise<FarmNotification[]> => {
+      try {
+        const res = await apiClient.fetchNotifications();
+        setNotifications(res.notifications);
+        return res.notifications;
+      } catch (err) {
+        const cached = loadOfflineSnapshot(farmerId);
+        if (cached?.notifications?.length) {
+          setNotifications(cached.notifications);
+          return cached.notifications;
+        }
+        console.warn('[FarmFore] Notifications API unavailable, using local DEMO DATA alerts:', err);
+        const fallback = buildDemoNotifications(farmerId, cropName);
+        setNotifications(fallback);
+        return fallback;
+      }
+    },
+    []
+  );
+
+  const hydrateDashboard = useCallback(
+    async (activeSession: AuthSession, activeLanguage?: Language) => {
+      if (!activeSession.farm) return;
+      setLoadingData(true);
+      setCachedAt(null);
+      try {
+        const currentFarm = activeSession.farm;
+        const currentFarmer = activeSession.farmer;
+        const resolvedLang = activeLanguage ?? currentFarmer.preferredLanguage ?? language;
+        const activeStateName = currentFarmer.stateName || currentFarmer.state || '';
+        const activeDistrictName = currentFarmer.districtName || currentFarmer.district || '';
+        setMarketCrop(currentFarm.cropName);
+        setMarketState(activeStateName);
+        setMarketStateCode(currentFarmer.stateCode || '');
+        setMarketDistrict(activeDistrictName);
+        setMarketDistrictCode(currentFarmer.districtCode || '');
+        setMarketName('');
+
+        const [weatherRes, marketRes, notifRes] = await Promise.all([
+          loadWeatherAndRisk(currentFarm, currentFarmer.id, weatherMode, customRainLimit),
+          loadMarketData(
+            currentFarm.cropName,
+            activeDistrictName,
+            activeStateName,
+            '',
+            marketMode,
+            currentFarmer.id
+          ),
+          loadNotifications(currentFarmer.id, currentFarm.cropName),
+        ]);
+
+        const initialTip: AIRecommendation = {
+          id: 'sample-tip-initial',
+          farmerId: currentFarmer.id,
+          farmId: currentFarm.id,
+          recommendation: getSampleDailyTip(resolvedLang, currentFarm.cropName),
+          language: resolvedLang,
+          category: 'WEATHER',
+          provider: 'demo',
+          provenance: 'DEMO',
+          createdAt: new Date().toISOString(),
+        };
+        setDailyTip(initialTip);
+
+        // Persist non-sensitive snapshot for offline viewing on low-end smartphones
+        if (!weatherRes.usedCache && (weatherRes.weather || marketRes)) {
+          saveOfflineSnapshot({
+            farmerId: currentFarmer.id,
+            farmId: currentFarm.id,
+            cachedAt: new Date().toISOString(),
+            weather: weatherRes.weather,
+            risk: weatherRes.risk,
+            market: marketRes,
+            notifications: notifRes,
+            dailyTip: initialTip,
+          });
+        }
+      } finally {
+        setLoadingData(false);
+      }
+    },
+    [
+      customRainLimit,
+      language,
+      loadMarketData,
+      loadNotifications,
+      loadWeatherAndRisk,
+      marketMode,
+      weatherMode,
+    ]
+  );
+
+  // Update sample localized tip automatically when switching language if still showing sample tip
+  useEffect(() => {
+    if (session?.farm && dailyTip?.provenance === 'DEMO') {
+      setDailyTip((prev) =>
+        prev
+          ? {
+              ...prev,
+              language,
+              recommendation: getSampleDailyTip(language, session.farm!.cropName),
+            }
+          : prev
+      );
+    }
+  }, [language, session?.farm?.cropName]);
+
+  const handleAuthenticated = useCallback(
+    async (newSession: AuthSession) => {
+      const preferredLang = newSession.farmer.preferredLanguage || language;
+      setSession(newSession);
+      if (newSession.farmer.preferredLanguage) {
+        setLanguage(newSession.farmer.preferredLanguage);
+      }
+      if (!newSession.farm) {
+        setRoute('onboarding');
+      } else {
+        setRoute('dashboard');
+        await hydrateDashboard(newSession, preferredLang);
+      }
+    },
+    [hydrateDashboard, language, setLanguage]
+  );
+
+  const handleStartDemo = useCallback(async () => {
+    setDemoLoading(true);
+    try {
+      let demoSession: AuthSession;
+      try {
+        demoSession = await apiClient.startDemoSession();
+      } catch (err) {
+        console.warn('[FarmFore] Demo auth API unreachable, starting offline DEMO session:', err);
+        demoSession = {
+          token: 'offline-demo',
+          farmer: { ...DEMO_FARMER, preferredLanguage: language },
+          farm: { ...DEMO_FARM },
+          isDemo: true,
+        };
+      }
+      await handleAuthenticated(demoSession);
+    } finally {
+      setDemoLoading(false);
+    }
+  }, [handleAuthenticated, language]);
+
+  // Support ?autostart=1 to jump directly into the populated Demo Dashboard once I18nProvider is ready
+  useEffect(() => {
+    if (!isInitialized || autostartHandledRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1') {
+      autostartHandledRef.current = true;
+      void handleStartDemo();
+    }
+  }, [handleStartDemo, isInitialized]);
+
+  const handleProfileSaved = async (updatedFarmer: Farmer, updatedFarm: Farm) => {
+    if (!session) return;
+    const nextSession: AuthSession = {
+      ...session,
+      farmer: updatedFarmer,
+      farm: updatedFarm,
+    };
+    setSession(nextSession);
+    setRoute('dashboard');
+    await hydrateDashboard(nextSession, updatedFarmer.preferredLanguage);
+  };
+
+  const handleRefreshTip = async () => {
+    if (!session?.farm) return;
+    setLoadingTip(true);
+    setTipError(null);
+    try {
+      const groundedContext = buildLocationAwareFarmContext({
+        farmer: session.farmer,
+        farm: session.farm,
+        weather,
+        risk,
+        market,
+      }) as unknown as Record<string, unknown>;
+
+      const rec = await apiClient.askAssistant({
+        question:
+          'Give me one short, practical, non-technical daily farming tip for my field today based on my location, season, weather, and market information.',
+        language,
+        context: groundedContext,
+      });
+      setDailyTip(rec);
+    } catch (err) {
+      setTipError(err instanceof Error ? err.message : 'AI service unavailable.');
+    } finally {
+      setLoadingTip(false);
+    }
+  };
+
+  const handleWeatherModeChange = async (mode: 'auto' | 'demo') => {
+    setWeatherMode(mode);
+    if (session?.farm) {
+      setLoadingData(true);
+      try {
+        await loadWeatherAndRisk(session.farm, session.farmer.id, mode, customRainLimit);
+      } finally {
+        setLoadingData(false);
+      }
+    }
+  };
+
+  const handleRainLimitChange = async (limit: number | null) => {
+    setCustomRainLimit(limit);
+    if (session?.farm) {
+      await loadWeatherAndRisk(session.farm, session.farmer.id, weatherMode, limit);
+    }
+  };
+
+  const handleSelectMarketCrop = async (crop: string) => {
+    setMarketCrop(crop);
+    setMarketName('');
+    if (session?.farmer) {
+      setLoadingData(true);
+      try {
+        await loadMarketData(
+          crop,
+          marketDistrict,
+          marketState,
+          '',
+          marketMode,
+          session.farmer.id
+        );
+      } finally {
+        setLoadingData(false);
+      }
+    }
+  };
+
+  const handleSelectMarketState = async (stateNameVal: string, stateCodeVal: string) => {
+    setMarketState(stateNameVal);
+    setMarketStateCode(stateCodeVal);
+    // Reset dependent district and mandi when state changes
+    setMarketDistrict('');
+    setMarketDistrictCode('');
+    setMarketName('');
+    if (session?.farmer) {
+      setLoadingData(true);
+      try {
+        await loadMarketData(
+          marketCrop,
+          '',
+          stateNameVal,
+          '',
+          marketMode,
+          session.farmer.id
+        );
+      } finally {
+        setLoadingData(false);
+      }
+    }
+  };
+
+  const handleSelectMarketDistrict = async (districtNameVal: string, districtCodeVal: string) => {
+    setMarketDistrict(districtNameVal);
+    setMarketDistrictCode(districtCodeVal);
+    setMarketName('');
+    if (session?.farmer) {
+      setLoadingData(true);
+      try {
+        await loadMarketData(
+          marketCrop,
+          districtNameVal,
+          marketState,
+          '',
+          marketMode,
+          session.farmer.id
+        );
+      } finally {
+        setLoadingData(false);
+      }
+    }
+  };
+
+  const handleSelectMarketMandi = async (selected: string) => {
+    setMarketName(selected);
+    if (session?.farmer) {
+      await loadMarketData(
+        marketCrop,
+        marketDistrict,
+        marketState,
+        selected,
+        marketMode,
+        session.farmer.id
+      );
+    }
+  };
+
+  const handleMarketModeChange = async (mode: 'auto' | 'demo' | 'unavailable') => {
+    setMarketMode(mode);
+    if (session?.farmer) {
+      setLoadingData(true);
+      try {
+        await loadMarketData(
+          marketCrop,
+          marketDistrict,
+          marketState,
+          marketName,
+          mode,
+          session.farmer.id
+        );
+      } finally {
+        setLoadingData(false);
+      }
+    }
+  };
+
+  const handleMarkRead = async (id: string) => {
+    setNotifications((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, readStatus: true } : item))
+    );
+    try {
+      const res = await apiClient.markNotificationsRead({ id });
+      setNotifications(res.notifications);
+    } catch (err) {
+      console.warn('[FarmFore] Unable to sync read status with server:', err);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => prev.map((item) => ({ ...item, readStatus: true })));
+    try {
+      const res = await apiClient.markNotificationsRead({ all: true });
+      setNotifications(res.notifications);
+    } catch (err) {
+      console.warn('[FarmFore] Unable to sync mark-all-read with server:', err);
+    }
+  };
+
+  const handleLogout = () => {
+    void apiClient.logout();
+    setSession(null);
+    setWeather(null);
+    setWeatherError(null);
+    setRisk(null);
+    setMarket(null);
+    setNotifications([]);
+    setDailyTip(null);
+    setCachedAt(null);
+    setRoute('landing');
+  };
+
+  const unreadCount = notifications.filter((n) => !n.readStatus).length;
+
+  return (
+    <>
+      <OfflineIndicator
+        cachedAt={cachedAt}
+        onRetry={session?.farm ? () => void hydrateDashboard(session) : undefined}
+      />
+
+      {route === 'landing' && (
+        <LandingPage
+          onStartAuth={() => setRoute('auth')}
+          onStartDemo={handleStartDemo}
+          demoLoading={demoLoading}
+        />
+      )}
+
+      {route === 'auth' && (
+        <AuthPage
+          onAuthenticated={handleAuthenticated}
+          onBack={() => setRoute('landing')}
+        />
+      )}
+
+      {session && route !== 'landing' && route !== 'auth' && (
+        <AppShell
+          activeRoute={route}
+          onNavigate={setRoute}
+          farmer={session.farmer}
+          farm={session.farm}
+          unreadCount={unreadCount}
+          isDemo={session.isDemo}
+          onLogout={handleLogout}
+        >
+          <Suspense fallback={<RouteFallbackSkeleton />}>
+            {route === 'onboarding' || !session.farm ? (
+              <OnboardingPage
+                farmer={session.farmer}
+                farm={session.farm}
+                isEditing={Boolean(session.farm)}
+                onSaved={handleProfileSaved}
+                onCancel={session.farm ? () => setRoute('dashboard') : undefined}
+              />
+            ) : route === 'dashboard' ? (
+              <DashboardView
+                farmer={session.farmer}
+                farm={session.farm}
+                weather={weather}
+                weatherError={weatherError}
+                risk={risk}
+                market={market}
+                dailyTip={dailyTip}
+                loadingData={loadingData}
+                loadingTip={loadingTip}
+                tipError={tipError}
+                cachedAt={cachedAt}
+                unreadCount={unreadCount}
+                onRefreshAll={() => void hydrateDashboard(session)}
+                onUseDemoWeather={() => void handleWeatherModeChange('demo')}
+                onRefreshTip={handleRefreshTip}
+                onNavigate={setRoute}
+              />
+            ) : route === 'weather' ? (
+              <WeatherView
+                farmer={session.farmer}
+                farm={session.farm}
+                weather={weather}
+                weatherError={weatherError}
+                risk={risk}
+                loading={loadingData}
+                weatherMode={weatherMode}
+                customRainLimit={customRainLimit}
+                onChangeMode={handleWeatherModeChange}
+                onChangeRainLimit={handleRainLimitChange}
+                onRefresh={() =>
+                  void loadWeatherAndRisk(
+                    session.farm!,
+                    session.farmer.id,
+                    weatherMode,
+                    customRainLimit
+                  )
+                }
+              />
+            ) : route === 'market' ? (
+              <MarketInsightsView
+                selectedCrop={marketCrop}
+                selectedState={marketState}
+                selectedStateCode={marketStateCode}
+                selectedDistrict={marketDistrict}
+                selectedDistrictCode={marketDistrictCode}
+                selectedMarket={marketName}
+                marketMode={marketMode}
+                estimate={market}
+                loading={loadingData}
+                onSelectCrop={handleSelectMarketCrop}
+                onSelectState={handleSelectMarketState}
+                onSelectDistrict={handleSelectMarketDistrict}
+                onSelectMarket={handleSelectMarketMandi}
+                onChangeMode={handleMarketModeChange}
+              />
+            ) : route === 'assistant' ? (
+              <AIAssistantView
+                farmer={session.farmer}
+                farm={session.farm}
+                weather={weather}
+                risk={risk}
+                market={market}
+              />
+            ) : (
+              <NotificationsView
+                notifications={notifications}
+                onMarkRead={handleMarkRead}
+                onMarkAllRead={handleMarkAllRead}
+              />
+            )}
+          </Suspense>
+        </AppShell>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@import "./styles/variables.css";
+@import "./styles/theme.css";
+@import "./styles/global.css";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-midnight: #071D16;
+  --color-deep-emerald: #0E3B2E;
+  --color-forest: #174D38;
+  --color-natural: #2E7D5B;
+  --color-fresh-mint: #5EBE97;
+  --color-soft-mint: #D6F7E8;
+}

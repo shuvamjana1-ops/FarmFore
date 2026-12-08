@@ -1,0 +1,272 @@
+import React, { useState } from 'react';
+import { Loader2, MessageSquareText, Send, Trash2 } from 'lucide-react';
+import { AIChatBubble } from '../../components/assistant/AIChatBubble';
+import { LanguageSelector } from '../../components/LanguageSelector';
+import { DashboardCard, PrimaryButton, SecondaryButton } from '../../components/ui';
+import { useI18n } from '../../hooks/useI18n';
+import { formatFullIndianLocation } from '../location/locationService';
+import {
+  buildLocationAwareFarmContext,
+  detectIndianSeason,
+} from '../recommendations/locationAwareAI';
+import { apiClient } from '../../services/apiClient';
+import type {
+  ChatHistoryTurn,
+  CropRiskAssessment,
+  Farm,
+  Farmer,
+  SellingWindowEstimate,
+  WeatherSummary,
+} from '../../types';
+
+interface ChatTurn {
+  id: string;
+  role: 'farmer' | 'assistant';
+  text: string;
+  provenance?: 'LIVE' | 'DEMO';
+  providerLabel?: string;
+}
+
+interface AIAssistantViewProps {
+  farmer: Farmer;
+  farm: Farm;
+  weather: WeatherSummary | null;
+  risk: CropRiskAssessment | null;
+  market: SellingWindowEstimate | null;
+}
+
+export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
+  farmer,
+  farm,
+  weather,
+  risk,
+  market,
+}) => {
+  const { t, language } = useI18n();
+  const [question, setQuestion] = useState('');
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const activeSeason = detectIndianSeason(farm.sowingDate);
+
+  const buildGroundedContext = (): Record<string, unknown> =>
+    buildLocationAwareFarmContext({
+      farmer,
+      farm,
+      weather,
+      risk,
+      market,
+    }) as unknown as Record<string, unknown>;
+
+  const handleAsk = async (promptText: string) => {
+    const clean = promptText.trim();
+    if (!clean || loading) return;
+
+    setError(null);
+    const historyPayload: ChatHistoryTurn[] = turns.slice(-6).map((turn) => ({
+      role: turn.role === 'farmer' ? 'user' : 'assistant',
+      text: turn.text,
+    }));
+
+    const userTurn: ChatTurn = {
+      id: `user-${Date.now()}`,
+      role: 'farmer',
+      text: clean,
+    };
+    setTurns((prev) => [...prev, userTurn]);
+    setQuestion('');
+    setLoading(true);
+
+    try {
+      const response = await apiClient.askAssistant({
+        question: clean,
+        language,
+        context: buildGroundedContext(),
+        history: historyPayload,
+      });
+      const providerLabel =
+        response.provider === 'amazon-bedrock'
+          ? 'Amazon Bedrock'
+          : response.provider === 'gemini'
+          ? 'AI'
+          : undefined;
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: response.id,
+          role: 'assistant',
+          text: response.recommendation,
+          provenance: response.provenance === 'DEMO' ? 'DEMO' : 'LIVE',
+          providerLabel,
+        },
+      ]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to get AI advice.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void handleAsk(question);
+  };
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#D6F7E8]">
+            {t.assistant.title}
+          </h1>
+          <p className="mt-1 text-sm sm:text-base text-[#A6D2C1]">{t.assistant.subtitle}</p>
+        </div>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <LanguageSelector compact />
+          {turns.length > 0 && (
+            <SecondaryButton
+              size="sm"
+              onClick={() => {
+                setTurns([]);
+                setError(null);
+              }}
+            >
+              <Trash2 className="w-3.5 h-3.5 text-[#5EBE97]" aria-hidden="true" />
+              <span>{t.assistant.clearHistoryBtn}</span>
+            </SecondaryButton>
+          )}
+        </div>
+      </div>
+
+      {/* Grounded Field Context Line */}
+      <DashboardCard
+        variant="deep"
+        className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-sm text-[#A6D2C1]"
+      >
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="font-semibold text-[#5EBE97]">{farm.cropName}</span>
+          <span aria-hidden="true" className="text-[#5EBE97]/50">
+            ·
+          </span>
+          <span className="text-[#D6F7E8]">
+            {formatFullIndianLocation({
+              village: farmer.village,
+              districtName: farmer.districtName || farmer.district,
+              stateName: farmer.stateName || farmer.state,
+              country: farmer.country || 'India',
+            })}
+          </span>
+          <span aria-hidden="true" className="text-[#5EBE97]/50">
+            ·
+          </span>
+          <span>{activeSeason}</span>
+          {weather && (
+            <>
+              <span aria-hidden="true" className="text-[#5EBE97]/50">
+                ·
+              </span>
+              <span className="font-mono tabular-nums text-[#D6F7E8]">{weather.temperature}°C</span>
+            </>
+          )}
+          {risk && (
+            <>
+              <span aria-hidden="true" className="text-[#5EBE97]/50">
+                ·
+              </span>
+              <span className="font-medium text-[#D6F7E8]">{t.risk[risk.riskLevel]}</span>
+            </>
+          )}
+        </div>
+        <span className="text-xs text-[#82B3A0]">{t.assistant.contextNote}</span>
+      </DashboardCard>
+
+      {/* Quick Prompts */}
+      <section aria-label={t.assistant.quickPromptsTitle}>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#5EBE97] mb-2.5">
+          {t.assistant.quickPromptsTitle}
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {t.assistant.quickPrompts.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              disabled={loading}
+              onClick={() => void handleAsk(prompt)}
+              className="min-h-[48px] text-left px-4 py-3 rounded-xl border border-[#5EBE97]/22 bg-[#0E3B2E] text-sm font-medium text-[#D6F7E8] hover:bg-[#174D38] hover:border-[#5EBE97]/55 disabled:opacity-50 transition-colors"
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Conversation Thread */}
+      <DashboardCard
+        variant="deep"
+        className="min-h-[300px] flex flex-col justify-between gap-5"
+      >
+        <div className="space-y-4">
+          {turns.length === 0 && !loading && (
+            <div className="py-10 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-[#174D38] border border-[#5EBE97]/28 flex items-center justify-center mx-auto">
+                <MessageSquareText className="w-6 h-6 text-[#5EBE97]" aria-hidden="true" />
+              </div>
+              <p className="mt-3.5 text-sm sm:text-base text-[#A6D2C1] max-w-md mx-auto leading-relaxed">
+                {t.assistant.contextNote}
+              </p>
+            </div>
+          )}
+
+          {turns.map((turn) => (
+            <AIChatBubble
+              key={turn.id}
+              role={turn.role}
+              text={turn.text}
+              provenance={turn.provenance}
+              providerLabel={turn.providerLabel}
+            />
+          ))}
+
+          {loading && (
+            <div className="flex items-center gap-2.5 text-sm text-[#A6D2C1] pl-10">
+              <Loader2 className="w-4 h-4 animate-spin text-[#5EBE97]" aria-hidden="true" />
+              <span>{t.assistant.thinking}</span>
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#F87171]/38 bg-[#EF4444]/15 px-4 py-3 text-sm text-[#FECACA]"
+            >
+              <strong>{t.assistant.errorPrefix}</strong> {error}
+            </div>
+          )}
+        </div>
+
+        {/* Input Form */}
+        <div className="space-y-3 pt-4 border-t border-[#5EBE97]/16">
+          <form onSubmit={handleSubmit} className="flex items-center gap-2.5">
+            <label htmlFor="ai-question-input" className="sr-only">
+              {t.assistant.placeholder}
+            </label>
+            <input
+              id="ai-question-input"
+              type="text"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder={t.assistant.placeholder}
+              className="flex-1 min-h-[48px] rounded-xl me-input px-4 py-2.5 text-base"
+            />
+            <PrimaryButton type="submit" size="lg" disabled={loading || !question.trim()}>
+              <Send className="w-4 h-4" aria-hidden="true" />
+              <span>{t.assistant.sendButton}</span>
+            </PrimaryButton>
+          </form>
+          <p className="text-xs text-[#82B3A0]">{t.assistant.extensionOfficerNote}</p>
+        </div>
+      </DashboardCard>
+    </div>
+  );
+};

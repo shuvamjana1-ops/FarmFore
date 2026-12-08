@@ -1,0 +1,98 @@
+/* ==========================================================================
+   FARMFORE — MIDNIGHT EMERALD THEME UTILITIES & SURFACES
+   ========================================================================== */
+
+.me-canvas {
+  background-color: var(--bg-canvas);
+  background-image: var(--gradient-canvas);
+  color: var(--text-primary);
+}
+
+.me-surface-nav {
+  background-color: var(--bg-nav);
+  border-color: var(--border-subtle);
+}
+
+.me-glass-nav {
+  background-color: rgba(14, 59, 46, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: var(--border-subtle);
+}
+
+.me-glass-panel {
+  background-color: rgba(14, 59, 46, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-elevated);
+}
+
+.me-card {
+  background-color: var(--bg-card);
+  background-image: var(--gradient-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.me-card-deep {
+  background-color: var(--bg-card-deep);
+  background-image: var(--gradient-card-deep);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.me-card-interactive {
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.me-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+.me-input {
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.me-input::placeholder {
+  color: var(--text-muted);
+}
+
+.me-input:focus {
+  outline: none;
+  border-color: var(--color-fresh-mint);
+  box-shadow: 0 0 0 3px rgba(94, 190, 151, 0.18);
+}
+
+.me-focus-ring:focus-visible {
+  outline: 2px solid var(--color-fresh-mint);
+  outline-offset: 2px;
+}
+
+/* Custom Range Slider for Rain Alert Threshold */
+input[type="range"].me-range {
+  accent-color: var(--color-fresh-mint);
+}
+
+/* Subtle Emerald Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-midnight);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(46, 125, 91, 0.55);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(94, 190, 151, 0.7);
+}
