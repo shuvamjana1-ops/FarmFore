@@ -1,6 +1,8 @@
 import type { AppRoute } from '../types';
 import { getPathForRoute } from './routing';
 
+export const OFFICIAL_LIVE_URL = 'https://farmfore.shuvamjana1.workers.dev';
+
 export interface RouteSeoMetadata {
   title: string;
   description: string;
@@ -150,8 +152,7 @@ export function applyRouteSeo(route: AppRoute, isAuthenticated = false): RouteSe
   upsertMeta('name', 'twitter:title', meta.title);
   upsertMeta('name', 'twitter:description', meta.description);
 
-  const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
-  const canonicalUrl = `${origin}${meta.canonicalPath}`;
+  const canonicalUrl = `${OFFICIAL_LIVE_URL}${meta.canonicalPath}`;
   upsertCanonical(canonicalUrl);
   upsertMeta('property', 'og:url', canonicalUrl);
 

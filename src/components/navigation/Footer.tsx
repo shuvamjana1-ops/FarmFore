@@ -3,6 +3,7 @@ import { BrandLogo } from '../BrandLogo';
 import { PWAInstallButton } from '../PWAInstallButton';
 import type { AppRoute } from '../../types';
 import { getPathForRoute } from '../../utils/routing';
+import { OFFICIAL_LIVE_URL } from '../../utils/seo';
 
 interface FooterProps {
   onNavigate: (route: AppRoute, hash?: string) => void;
@@ -159,7 +160,20 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         </div>
 
         <div className="mt-10 pt-6 border-t border-[#5EBE97]/14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#82B3A0]">
-          <p>© {currentYear} FarmFore. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p>© {currentYear} FarmFore. All rights reserved.</p>
+            <span aria-hidden="true" className="text-[#5EBE97]/45">
+              ·
+            </span>
+            <a
+              href={OFFICIAL_LIVE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-[#5EBE97] hover:text-[#D6F7E8] underline underline-offset-4 transition-colors"
+            >
+              <span>Live Deployment: farmfore.shuvamjana1.workers.dev</span>
+            </a>
+          </div>
           <p className="text-[#82B3A0]">
             India LGD Districts · Open-Meteo Forecasts · AGMARKNET Market Data
           </p>

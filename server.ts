@@ -1048,12 +1048,11 @@ async function startServer() {
   });
 
   // Dynamic SEO endpoints (robots.txt and sitemap.xml)
-  const getSiteOrigin = (req: express.Request): string => {
-    const envUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
-    if (envUrl) return envUrl;
-    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'http';
-    const host = req.get('host') || `localhost:${PORT}`;
-    return `${proto}://${host}`;
+  const getSiteOrigin = (_req: express.Request): string => {
+    const envUrl = (process.env.APP_URL || 'https://farmfore.shuvamjana1.workers.dev')
+      .trim()
+      .replace(/\/+$/, '');
+    return envUrl;
   };
 
   app.get('/robots.txt', (req, res) => {
