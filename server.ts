@@ -192,13 +192,13 @@ function requireAuth(
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '200kb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   // Safe security headers (preserve iframe compatibility; do not send X-Frame-Options)
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self)');
     next();
   });
 
@@ -729,6 +729,71 @@ async function startServer() {
       (item) => item.farmerId === farmerId
     );
     res.json({ recommendations: list });
+  });
+
+  // --- AI AUDIO SPEECH TRANSCRIPTION (Bengali, Hindi, English via gemini-3.5-transcribe) ---
+  app.post('/api/ai/transcribe', requireAuth, aiRateLimiter, async (req, res) => {
+    const { farmerId } = (req as AuthedRequest).authSession;
+    const farmer = farmersById.get(farmerId);
+    const rawBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
+    const mimeType = sanitizeString(req.body?.mimeType, 60) || 'audio/webm';
+    const language: Language = isValidLanguage(req.body?.language)
+      ? req.body.language
+      : farmer?.preferredLanguage || 'en';
+
+    if (!rawBase64) {
+      res.status(400).json({ error: 'Audio recording payload is required.' });
+      return;
+    }
+
+    const cleanBase64 = rawBase64.includes(',') ? rawBase64.split(',')[1] : rawBase64;
+    if (cleanBase64.length > 4_000_000) {
+      res.status(413).json({ error: 'Audio recording is too long. Please keep voice questions under 30 seconds.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error:
+          'Server audio transcription is unavailable. Please use a browser with Web Speech API support or type your question.',
+      });
+      return;
+    }
+
+    const languageInstruction =
+      language === 'bn'
+        ? 'Transcribe this spoken Bengali (বাংলা) agricultural question accurately in Bengali script. Return only the transcribed text without quotes or commentary.'
+        : language === 'hi'
+          ? 'Transcribe this spoken Hindi (हिन्दी) agricultural question accurately in Devanagari script. Return only the transcribed text without quotes or commentary.'
+          : 'Transcribe this spoken agricultural question accurately in the language spoken (English, Bengali, or Hindi). Return only the transcribed text without quotes or commentary.';
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.5-transcribe',
+        contents: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: mimeType.split(';')[0] || 'audio/webm',
+                data: cleanBase64,
+              },
+            },
+            { text: languageInstruction },
+          ],
+        },
+      });
+      const transcript = (response.text || '').trim();
+      res.json({ transcript, language });
+    } catch (err) {
+      console.error(
+        '[FarmFore Speech] Audio transcription failed:',
+        err instanceof Error ? err.message : err
+      );
+      res.status(502).json({
+        error: 'Unable to transcribe audio right now. Please try speaking again or type your question.',
+      });
+    }
   });
 
   // --- AI AGRICULTURAL ASSISTANT (Amazon Bedrock primary -> Gemini local prototype -> Grounded Demo Fallback) ---

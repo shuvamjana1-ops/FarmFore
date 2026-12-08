@@ -1,6 +1,6 @@
 {
   "name": "FarmFore — AI Farming Intelligence Platform",
   "description": "Mobile-first agricultural decision-support platform helping smallholder farmers manage weather risks, discover better selling windows, and get simple farming advice in English, Bengali, and Hindi.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

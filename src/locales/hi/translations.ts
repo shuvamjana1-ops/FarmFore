@@ -289,6 +289,13 @@ export const hiTranslations: TranslationDictionary = {
     extensionOfficerNote:
       'गंभीर फसल रोग या कीट समस्या के लिए हमेशा योग्य स्थानीय कृषि विस्तार अधिकारी से संपर्क करें।',
     errorPrefix: 'अभी AI सलाह प्राप्त नहीं हो सकी:',
+    voiceLanguageLabel: 'वॉइस इनपुट भाषा',
+    voiceStartLabel: 'बोलकर सवाल पूछें',
+    voiceStopLabel: 'सुनना बंद करें',
+    voiceListening: '{{lang}} में सुना जा रहा है... माइक्रोफ़ोन के पास स्पष्ट बोलें।',
+    voiceTranscribing: 'आपकी आवाज़ को टेक्स्ट में बदला जा रहा है...',
+    voiceCapturedToast: '{{lang}} में आपका वॉइस सवाल दर्ज हो गया।',
+    voiceHint: 'हिन्दी, बांग्ला या अंग्रेज़ी में बोलकर पूछने के लिए माइक्रोफ़ोन बटन दबाएं।',
   },
 
   notifications: {

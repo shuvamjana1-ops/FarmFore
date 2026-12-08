@@ -289,6 +289,13 @@ export const bnTranslations: TranslationDictionary = {
     extensionOfficerNote:
       'ফসলের গুরুতর রোগ বা পোকার আক্রমণের জন্য অনুগ্রহ করে স্থানীয় কৃষি সম্প্রসারণ আধিকারিকের পরামর্শ নিন।',
     errorPrefix: 'এই মুহূর্তে AI পরামর্শ পাওয়া যায়নি:',
+    voiceLanguageLabel: 'ভয়েস ইনপুট ভাষা',
+    voiceStartLabel: 'মুখে প্রশ্ন বলুন',
+    voiceStopLabel: 'শোনা বন্ধ করুন',
+    voiceListening: '{{lang}}-এ শোনা হচ্ছে... মাইক্রোফোনের কাছে স্পষ্টভাবে বলুন।',
+    voiceTranscribing: 'আপনার কথা লেখায় রূপান্তর করা হচ্ছে...',
+    voiceCapturedToast: '{{lang}}-এ আপনার ভয়েস প্রশ্ন লেখা হয়েছে।',
+    voiceHint: 'বাংলা, হিন্দি বা ইংরেজিতে মুখে প্রশ্ন করতে মাইক্রোফোন বোতামে ট্যাপ করুন।',
   },
 
   notifications: {

@@ -296,6 +296,13 @@ export const enTranslations = {
     extensionOfficerNote:
       'For serious crop disease or pest outbreaks, always consult a qualified local agricultural extension officer.',
     errorPrefix: 'Unable to fetch AI advice right now:',
+    voiceLanguageLabel: 'Voice input language',
+    voiceStartLabel: 'Speak question',
+    voiceStopLabel: 'Stop listening',
+    voiceListening: 'Listening in {{lang}}... speak clearly near your microphone.',
+    voiceTranscribing: 'Transcribing your voice question...',
+    voiceCapturedToast: 'Voice question captured in {{lang}}.',
+    voiceHint: 'Tap the microphone to ask by voice in English, বাংলা (Bengali), or हिन्दी (Hindi).',
   },
 
   // Notifications

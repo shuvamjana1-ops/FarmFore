@@ -217,4 +217,19 @@ export const apiClient = {
       25000
     );
   },
+
+  async transcribeAudio(input: {
+    audioBase64: string;
+    mimeType: string;
+    language: Language;
+  }): Promise<{ transcript: string; language: Language }> {
+    return apiRequest<{ transcript: string; language: Language }>(
+      '/api/ai/transcribe',
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      },
+      25000
+    );
+  },
 };

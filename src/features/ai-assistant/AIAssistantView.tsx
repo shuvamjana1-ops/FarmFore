@@ -1,21 +1,29 @@
-import React, { useState } from 'react';
-import { Loader2, MessageSquareText, Send, Trash2 } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+import { Loader2, MessageSquareText, Mic, MicOff, Send, Square, Trash2 } from 'lucide-react';
 import { AIChatBubble } from '../../components/assistant/AIChatBubble';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { DashboardCard, PrimaryButton, SecondaryButton } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useI18n } from '../../hooks/useI18n';
+import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
+import { interpolate } from '../../locales';
 import { formatFullIndianLocation } from '../location/locationService';
 import {
   buildLocationAwareFarmContext,
   detectIndianSeason,
 } from '../recommendations/locationAwareAI';
 import { apiClient } from '../../services/apiClient';
+import {
+  mergeRecognizedSpeech,
+  PRIMARY_VOICE_LANGUAGES,
+  type VoiceLocaleConfig,
+} from './speechRecognition';
 import type {
   ChatHistoryTurn,
   CropRiskAssessment,
   Farm,
   Farmer,
+  Language,
   SellingWindowEstimate,
   WeatherSummary,
 } from '../../types';
@@ -43,7 +51,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   risk,
   market,
 }) => {
-  const { t, language } = useI18n();
+  const { t, language, setLanguage } = useI18n();
   const toast = useToast();
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -51,6 +59,54 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const activeSeason = detectIndianSeason(farm.sowingDate);
+
+  const handleFinalTranscript = useCallback(
+    (transcript: string, voiceLocale: VoiceLocaleConfig) => {
+      setQuestion((prev) => mergeRecognizedSpeech(prev, transcript));
+      toast.info(
+        interpolate(t.assistant.voiceCapturedToast, {
+          lang: `${voiceLocale.nativeName} (${voiceLocale.bcp47})`,
+        }),
+        3200
+      );
+    },
+    [t.assistant.voiceCapturedToast, toast]
+  );
+
+  const handleSpeechError = useCallback(
+    (friendlyMessage: string) => {
+      toast.error(friendlyMessage);
+    },
+    [toast]
+  );
+
+  const {
+    isSupported: isSpeechSupported,
+    isListening,
+    isTranscribing,
+    interimTranscript,
+    voiceLanguage,
+    voiceLocale,
+    speechError,
+    setVoiceLanguage,
+    stopListening,
+    toggleListening,
+    clearSpeechError,
+  } = useSpeechRecognition({
+    language,
+    onFinalTranscript: handleFinalTranscript,
+    onError: handleSpeechError,
+  });
+
+  const handleSelectVoiceLang = (nextLang: Language) => {
+    if (isListening) {
+      stopListening();
+    }
+    clearSpeechError();
+    setVoiceLanguage(nextLang);
+    // Keep assistant reply language aligned with the farmer's chosen voice language
+    setLanguage(nextLang);
+  };
 
   const buildGroundedContext = (): Record<string, unknown> =>
     buildLocationAwareFarmContext({
@@ -65,7 +121,12 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
     const clean = promptText.trim();
     if (!clean || loading) return;
 
+    if (isListening) {
+      stopListening();
+    }
+    clearSpeechError();
     setError(null);
+
     const historyPayload: ChatHistoryTurn[] = turns.slice(-6).map((turn) => ({
       role: turn.role === 'farmer' ? 'user' : 'assistant',
       text: turn.text,
@@ -83,7 +144,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
     try {
       const response = await apiClient.askAssistant({
         question: clean,
-        language,
+        language: voiceLanguage || language,
         context: buildGroundedContext(),
         history: historyPayload,
       });
@@ -91,8 +152,8 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
         response.provider === 'amazon-bedrock'
           ? 'Amazon Bedrock'
           : response.provider === 'gemini'
-          ? 'AI'
-          : undefined;
+            ? 'AI'
+            : undefined;
       setTurns((prev) => [
         ...prev,
         {
@@ -118,8 +179,13 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void handleAsk(question);
+    const combined = mergeRecognizedSpeech(question, '', interimTranscript);
+    void handleAsk(combined);
   };
+
+  const displayInputValue = interimTranscript
+    ? mergeRecognizedSpeech(question, '', interimTranscript)
+    : question;
 
   return (
     <div className="space-y-6 w-full max-w-4xl">
@@ -209,7 +275,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
         </div>
       </section>
 
-      {/* Conversation Thread */}
+      {/* Conversation Thread & Voice/Text Input */}
       <DashboardCard
         variant="deep"
         className="min-h-[18.75rem] flex flex-col justify-between gap-5"
@@ -253,24 +319,142 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
           )}
         </div>
 
-        {/* Input Form */}
+        {/* Voice Language Selector + Microphone & Text Input Form */}
         <div className="space-y-3 pt-4 border-t border-[#5EBE97]/16">
+          {/* Multilingual Voice Bar (Bengali, Hindi, English) */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.assistant.voiceLanguageLabel}>
+              <span className="text-xs font-medium text-[#A6D2C1] mr-1 inline-flex items-center gap-1">
+                <Mic className="w-3.5 h-3.5 text-[#5EBE97]" aria-hidden="true" />
+                <span>{t.assistant.voiceLanguageLabel}:</span>
+              </span>
+              {PRIMARY_VOICE_LANGUAGES.map((vLang) => {
+                const active = voiceLanguage === vLang.code;
+                return (
+                  <button
+                    key={vLang.code}
+                    type="button"
+                    onClick={() => handleSelectVoiceLang(vLang.code)}
+                    aria-pressed={active}
+                    className={`min-h-[2.25rem] px-3 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[#2E7D5B] text-[#FFFFFF] border-[#5EBE97]/65 shadow-xs'
+                        : 'bg-[#174D38]/75 text-[#A6D2C1] border-[#5EBE97]/20 hover:text-[#D6F7E8] hover:border-[#5EBE97]/45'
+                    }`}
+                  >
+                    <span>{vLang.nativeName}</span>
+                    <span className="ml-1 font-mono text-[0.6875rem] opacity-80">
+                      ({vLang.bcp47})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="text-xs text-[#82B3A0]">{t.assistant.voiceHint}</span>
+          </div>
+
+          {/* Active Listening / Transcribing Live Status Banner */}
+          {(isListening || isTranscribing) && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-xl border border-[#5EBE97]/45 bg-[#174D38]/85 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#D6F7E8]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {isTranscribing ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#5EBE97] shrink-0" aria-hidden="true" />
+                ) : (
+                  <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#5EBE97] opacity-75" />
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-[#5EBE97]" />
+                  </span>
+                )}
+                <span className="font-medium break-words">
+                  {isTranscribing
+                    ? t.assistant.voiceTranscribing
+                    : interpolate(t.assistant.voiceListening, {
+                        lang: `${voiceLocale.nativeName} (${voiceLocale.bcp47})`,
+                      })}
+                </span>
+              </div>
+              {interimTranscript && (
+                <span className="text-xs italic text-[#A6D2C1] break-words">
+                  “{interimTranscript}”
+                </span>
+              )}
+            </div>
+          )}
+
+          {speechError && !isListening && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#FBBF24]/40 bg-[#F59E0B]/15 px-3.5 py-2.5 text-xs sm:text-sm text-[#FDE68A]"
+            >
+              {speechError}
+            </div>
+          )}
+
           <form
             onSubmit={handleSubmit}
-            className="flex flex-col min-[400px]:flex-row items-stretch min-[400px]:items-center gap-2.5"
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
           >
-            <label htmlFor="ai-question-input" className="sr-only">
-              {t.assistant.placeholder}
-            </label>
-            <input
-              id="ai-question-input"
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t.assistant.placeholder}
-              className="flex-1 min-w-0 min-h-[3rem] rounded-xl me-input px-4 py-2.5 text-base"
-            />
-            <PrimaryButton type="submit" size="lg" disabled={loading || !question.trim()}>
+            <div className="flex-1 flex items-center gap-2 min-w-0">
+              <label htmlFor="ai-question-input" className="sr-only">
+                {t.assistant.placeholder}
+              </label>
+              <input
+                id="ai-question-input"
+                type="text"
+                value={displayInputValue}
+                onChange={(e) => {
+                  if (isListening) {
+                    stopListening();
+                  }
+                  setQuestion(e.target.value);
+                }}
+                placeholder={t.assistant.placeholder}
+                className="flex-1 min-w-0 min-h-[3rem] rounded-xl me-input px-4 py-2.5 text-base"
+              />
+
+              {/* Microphone Speech Recognition Button */}
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={loading || isTranscribing || !isSpeechSupported}
+                aria-label={isListening ? t.assistant.voiceStopLabel : t.assistant.voiceStartLabel}
+                aria-pressed={isListening}
+                title={
+                  isListening
+                    ? `${t.assistant.voiceStopLabel} (${voiceLocale.nativeName})`
+                    : `${t.assistant.voiceStartLabel} (${voiceLocale.nativeName})`
+                }
+                className={`min-h-[3rem] px-3.5 py-2.5 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 shrink-0 border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] disabled:opacity-50 ${
+                  isListening
+                    ? 'bg-[#5EBE97] text-[#071D16] border-[#D6F7E8] shadow-[0_0_20px_rgba(94,190,151,0.45)]'
+                    : 'bg-[#174D38] text-[#D6F7E8] border-[#5EBE97]/35 hover:bg-[#2E7D5B] hover:border-[#5EBE97]/75'
+                }`}
+              >
+                {isTranscribing ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#5EBE97]" aria-hidden="true" />
+                ) : isListening ? (
+                  <Square className="w-4 h-4 fill-current" aria-hidden="true" />
+                ) : isSpeechSupported ? (
+                  <Mic className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
+                ) : (
+                  <MicOff className="w-4 h-4 text-[#82B3A0]" aria-hidden="true" />
+                )}
+                <span className="hidden min-[440px]:inline">
+                  {isListening ? t.assistant.voiceStopLabel : t.assistant.voiceStartLabel}
+                </span>
+              </button>
+            </div>
+
+            <PrimaryButton
+              type="submit"
+              size="lg"
+              disabled={loading || isTranscribing || !displayInputValue.trim()}
+            >
               <Send className="w-4 h-4" aria-hidden="true" />
               <span>{t.assistant.sendButton}</span>
             </PrimaryButton>
