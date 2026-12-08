@@ -769,36 +769,51 @@ async function startServer() {
           : 'Transcribe this spoken agricultural question accurately in the language spoken (English, Bengali, or Hindi). Return only the transcribed text without quotes or commentary.';
 
     try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.5-transcribe',
-        contents: {
-          parts: [
-            {
-              inlineData: {
-                mimeType: mimeType.split(';')[0] || 'audio/webm',
-                data: cleanBase64,
+      const transcribeWithModel = async (
+        model: 'gemini-3.5-transcribe' | 'gemini-3.1-flash-lite'
+      ) =>
+        ai.models.generateContent({
+          model,
+          contents: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: mimeType.split(';')[0] || 'audio/webm',
+                  data: cleanBase64,
+                },
               },
-            },
-            { text: languageInstruction },
-          ],
-        },
-      });
+              { text: languageInstruction },
+            ],
+          },
+        });
+
+      let response;
+      try {
+        response = await transcribeWithModel('gemini-3.5-transcribe');
+      } catch {
+        response = await transcribeWithModel('gemini-3.1-flash-lite');
+      }
+
       const transcript = (response.text || '').trim();
       res.json({ transcript, language });
     } catch (err) {
-      console.error(
-        '[FarmFore Speech] Audio transcription failed:',
+      console.warn(
+        '[FarmFore Speech] Audio transcription fallback:',
         err instanceof Error ? err.message : err
       );
-      res.status(502).json({
-        error: 'Unable to transcribe audio right now. Please try speaking again or type your question.',
+      res.status(503).json({
+        error:
+          'Unable to transcribe audio right now. Please try speaking again or type your question.',
       });
     }
   });
 
+  // Track temporary per-model quota exhaustion so subsequent turns immediately route to fallback models
+  const exhaustedGeminiModels = new Map<string, number>();
+
   // --- AI AGRICULTURAL ASSISTANT (Amazon Bedrock primary -> Gemini local prototype -> Grounded Demo Fallback) ---
   app.post('/api/ai/chat', requireAuth, aiRateLimiter, async (req, res) => {
-    const { farmerId, isDemo } = (req as AuthedRequest).authSession;
+    const { farmerId } = (req as AuthedRequest).authSession;
     const farmer = farmersById.get(farmerId);
     const farm = farmsByFarmerId.get(farmerId);
 
@@ -896,19 +911,10 @@ async function startServer() {
         res.json(rec);
         return;
       } catch (bedrockErr) {
-        console.error(
-          '[FarmFore Bedrock] Invocation failed:',
+        console.warn(
+          '[FarmFore Bedrock] Invocation fallback:',
           bedrockErr instanceof Error ? bedrockErr.message : bedrockErr
         );
-        if (!serverEnv.geminiApiKey) {
-          res.status(502).json({
-            error:
-              bedrockErr instanceof Error
-                ? bedrockErr.message
-                : 'Unable to reach Amazon Bedrock right now. Please verify AWS_REGION, BEDROCK_MODEL_ID, and IAM permissions.',
-          });
-          return;
-        }
       }
     }
 
@@ -927,7 +933,8 @@ async function startServer() {
         context: groundedContext,
       })}`;
 
-      const callGeminiModel = async (model: 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite') => {
+      const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+      const callGeminiModel = async (model: (typeof candidateModels)[number]) => {
         return ai.models.generateContent({
           model,
           contents: prompt,
@@ -940,92 +947,51 @@ async function startServer() {
         });
       };
 
-      try {
-        let response;
-        let modelUsed = 'gemini-4-hydrogen';
+      for (const candidateModel of candidateModels) {
+        const exhaustedUntil = exhaustedGeminiModels.get(candidateModel) || 0;
+        if (Date.now() < exhaustedUntil) {
+          continue;
+        }
+
         try {
-          response = await callGeminiModel('gemini-4-hydrogen');
-        } catch (firstErr) {
-          const msg = firstErr instanceof Error ? firstErr.message : '';
-          const isTransient =
-            msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('high demand');
-          if (!isTransient) throw firstErr;
-          await new Promise((r) => setTimeout(r, 800));
-          try {
-            response = await callGeminiModel('gemini-4-hydrogen');
-          } catch {
-            modelUsed = 'gemini-3.1-flash-lite';
-            response = await callGeminiModel('gemini-3.1-flash-lite');
+          const response = await callGeminiModel(candidateModel);
+          const answer = (response.text || '').trim();
+          if (answer) {
+            const rec: AIRecommendation = {
+              id: `rec-${crypto.randomUUID()}`,
+              farmerId,
+              farmId: farm?.id || 'unknown',
+              recommendation: answer,
+              language,
+              category,
+              provider: 'gemini',
+              provenance: 'LIVE',
+              modelUsed: candidateModel,
+              createdAt: new Date().toISOString(),
+            };
+            persistRecommendation(rec);
+            res.json(rec);
+            return;
           }
-        }
-
-        const answer = (response.text || '').trim();
-        if (!answer) {
-          res.status(502).json({
-            error: 'The AI assistant returned an empty response. Please try again.',
-          });
-          return;
-        }
-
-        const rec: AIRecommendation = {
-          id: `rec-${crypto.randomUUID()}`,
-          farmerId,
-          farmId: farm?.id || 'unknown',
-          recommendation: answer,
-          language,
-          category,
-          provider: 'gemini',
-          provenance: 'LIVE',
-          modelUsed,
-          createdAt: new Date().toISOString(),
-        };
-        persistRecommendation(rec);
-        res.json(rec);
-        return;
-      } catch (err) {
-        const errMsg = err instanceof Error ? err.message : String(err);
-        console.error('[FarmFore AI] Generation error:', errMsg);
-        const isTransientOverload =
-          errMsg.includes('503') || errMsg.includes('UNAVAILABLE') || errMsg.includes('high demand');
-        // In Demo Mode during transient upstream overload, return clearly labelled DEMO fallback
-        if (isDemo && isTransientOverload) {
-          const fallback = buildGroundedDemoAdvice({
-            question,
-            language,
-            context: groundedContext,
-          });
-          const demoRec: AIRecommendation = {
-            id: `rec-${crypto.randomUUID()}`,
-            farmerId,
-            farmId: farm?.id || 'unknown',
-            recommendation: fallback.recommendation,
-            language,
-            category,
-            provider: 'demo',
-            provenance: 'DEMO',
-            modelUsed: fallback.modelUsed,
-            createdAt: new Date().toISOString(),
-          };
-          persistRecommendation(demoRec);
-          res.json(demoRec);
-          return;
-        }
-
-        let message = 'Unable to reach AI advisory service right now. Please try again in a moment.';
-        if (err instanceof Error && err.message) {
-          try {
-            const parsed = JSON.parse(err.message) as { error?: { message?: string } };
-            message = parsed?.error?.message || err.message;
-          } catch {
-            message = err.message;
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          const isQuotaExhausted =
+            errMsg.includes('429') ||
+            errMsg.includes('RESOURCE_EXHAUSTED') ||
+            errMsg.includes('Quota exceeded') ||
+            errMsg.includes('rate-limit');
+          if (isQuotaExhausted) {
+            // Put this model on a 1-hour cooldown and immediately try the next fallback model
+            exhaustedGeminiModels.set(candidateModel, Date.now() + 60 * 60 * 1000);
           }
+          console.warn(
+            `[FarmFore AI] Model ${candidateModel} unavailable (${isQuotaExhausted ? 'quota limit reached' : 'transient error'}), falling back.`
+          );
         }
-        res.status(502).json({ error: message });
-        return;
       }
     }
 
-    // 3. Clearly Labelled Grounded Demo Fallback (when neither AWS Bedrock nor Gemini is configured)
+    // 3. Clearly Labelled Grounded Demo Fallback (when neither AWS Bedrock nor Gemini is available or quota is reached)
     const fallback = buildGroundedDemoAdvice({
       question,
       language,
