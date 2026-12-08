@@ -98,7 +98,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setError(null);
     setDemoLoading(true);
     try {
-      const session = await apiClient.startDemoSession();
+      const session = await apiClient.startDemoSession(language);
       toast.info('Demo Mode active — viewing sample West Bengal farm.');
       onAuthenticated(session);
     } catch (err) {

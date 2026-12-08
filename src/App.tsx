@@ -176,7 +176,8 @@ export default function App() {
       farm: Farm,
       farmerId: string,
       mode: 'auto' | 'demo',
-      rainLimit: number | null
+      rainLimit: number | null,
+      isDemoSession = false
     ): Promise<{ weather: WeatherSummary | null; risk: CropRiskAssessment | null; usedCache: boolean }> => {
       setWeatherError(null);
       try {
@@ -187,11 +188,14 @@ export default function App() {
           mode,
           rainLimit: rainLimit ?? undefined,
         });
+        if (!res || !res.weather || !res.risk || !Array.isArray(res.weather.dailyForecast)) {
+          throw new Error('Weather information is temporarily unavailable.');
+        }
         setWeather(res.weather);
         setRisk(res.risk);
         return { weather: res.weather, risk: res.risk, usedCache: false };
       } catch (err) {
-        if (mode === 'demo') {
+        if (mode === 'demo' || isDemoSession) {
           const fallbackWeather = buildDemoWeatherFallback();
           const fallbackRisk = calculateCropRisk({
             cropName: farm.cropName,
@@ -253,6 +257,9 @@ export default function App() {
           market: selectedMarket || undefined,
           mode,
         });
+        if (!res || !res.estimate || typeof res.estimate !== 'object') {
+          throw new Error('Invalid market response payload.');
+        }
         setMarket(res.estimate);
         if (res.estimate.marketName) {
           setMarketName(res.estimate.marketName);
@@ -298,11 +305,14 @@ export default function App() {
     async (farmerId: string, cropName: string): Promise<FarmNotification[]> => {
       try {
         const res = await apiClient.fetchNotifications();
+        if (!res || !Array.isArray(res.notifications)) {
+          throw new Error('Invalid notifications response payload.');
+        }
         setNotifications(res.notifications);
         return res.notifications;
       } catch (err) {
         const cached = loadOfflineSnapshot(farmerId);
-        if (cached?.notifications?.length) {
+        if (Array.isArray(cached?.notifications) && cached.notifications.length > 0) {
           setNotifications(cached.notifications);
           return cached.notifications;
         }
@@ -334,7 +344,13 @@ export default function App() {
         setMarketName('');
 
         const [weatherRes, marketRes, notifRes] = await Promise.all([
-          loadWeatherAndRisk(currentFarm, currentFarmer.id, weatherMode, customRainLimit),
+          loadWeatherAndRisk(
+            currentFarm,
+            currentFarmer.id,
+            weatherMode,
+            customRainLimit,
+            activeSession.isDemo
+          ),
           loadMarketData(
             currentFarm.cropName,
             activeDistrictName,
@@ -422,23 +438,13 @@ export default function App() {
   const handleStartDemo = useCallback(async () => {
     setDemoLoading(true);
     try {
-      let demoSession: AuthSession;
-      try {
-        demoSession = await apiClient.startDemoSession();
-      } catch (err) {
-        console.warn('[FarmFore] Demo auth API unreachable, starting offline DEMO session:', err);
-        demoSession = {
-          token: 'offline-demo',
-          farmer: { ...DEMO_FARMER, preferredLanguage: language },
-          farm: { ...DEMO_FARM },
-          isDemo: true,
-        };
-      }
+      const demoSession = await apiClient.startDemoSession(language);
+      toast.info('Demo Mode active — viewing sample West Bengal farm.');
       await handleAuthenticated(demoSession);
     } finally {
       setDemoLoading(false);
     }
-  }, [handleAuthenticated, language]);
+  }, [handleAuthenticated, language, toast]);
 
   // Support ?autostart=1 to jump directly into the populated Demo Dashboard once I18nProvider is ready
   useEffect(() => {
@@ -500,7 +506,13 @@ export default function App() {
     if (session?.farm) {
       setLoadingData(true);
       try {
-        const res = await loadWeatherAndRisk(session.farm, session.farmer.id, mode, customRainLimit);
+        const res = await loadWeatherAndRisk(
+          session.farm,
+          session.farmer.id,
+          mode,
+          customRainLimit,
+          session.isDemo
+        );
         if (res.weather) {
           toast.success(
             mode === 'demo'
@@ -522,7 +534,8 @@ export default function App() {
         session.farm,
         session.farmer.id,
         weatherMode,
-        customRainLimit
+        customRainLimit,
+        session.isDemo
       );
       if (res.weather && !res.usedCache) {
         toast.success('Weather forecast refreshed successfully.');
@@ -541,7 +554,13 @@ export default function App() {
   const handleRainLimitChange = async (limit: number | null) => {
     setCustomRainLimit(limit);
     if (session?.farm) {
-      await loadWeatherAndRisk(session.farm, session.farmer.id, weatherMode, limit);
+      await loadWeatherAndRisk(
+        session.farm,
+        session.farmer.id,
+        weatherMode,
+        limit,
+        session.isDemo
+      );
     }
   };
 
@@ -661,21 +680,29 @@ export default function App() {
 
   const handleMarkRead = async (id: string) => {
     setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, readStatus: true } : item))
+      (Array.isArray(prev) ? prev : []).map((item) =>
+        item.id === id ? { ...item, readStatus: true } : item
+      )
     );
     try {
       const res = await apiClient.markNotificationsRead({ id });
-      setNotifications(res.notifications);
+      if (Array.isArray(res?.notifications)) {
+        setNotifications(res.notifications);
+      }
     } catch (err) {
       console.warn('[FarmFore] Unable to sync read status with server:', err);
     }
   };
 
   const handleMarkAllRead = async () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, readStatus: true })));
+    setNotifications((prev) =>
+      (Array.isArray(prev) ? prev : []).map((item) => ({ ...item, readStatus: true }))
+    );
     try {
       const res = await apiClient.markNotificationsRead({ all: true });
-      setNotifications(res.notifications);
+      if (Array.isArray(res?.notifications)) {
+        setNotifications(res.notifications);
+      }
       toast.success('All alerts marked as read.');
     } catch (err) {
       console.warn('[FarmFore] Unable to sync mark-all-read with server:', err);
@@ -696,7 +723,8 @@ export default function App() {
     toast.info('You have been signed out.');
   };
 
-  const unreadCount = notifications.filter((n) => !n.readStatus).length;
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
+  const unreadCount = safeNotifications.filter((n) => !n.readStatus).length;
 
   const isPublicFeaturePreview =
     !session && (route === 'weather' || route === 'market' || route === 'assistant');
@@ -828,7 +856,7 @@ export default function App() {
               />
             ) : (
               <NotificationsView
-                notifications={notifications}
+                notifications={safeNotifications}
                 onMarkRead={handleMarkRead}
                 onMarkAllRead={handleMarkAllRead}
               />

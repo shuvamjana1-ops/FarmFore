@@ -81,3 +81,67 @@ test('buildGroundedDemoAdvice returns clearly labelled DEMO guidance in English,
   assert.equal(hi.provenance, 'DEMO');
   assert.match(hi.recommendation, /2240/);
 });
+
+test('apiClient handles static SPA host responses (405 POST and 200 text/html GET) without crashing', async () => {
+  const { apiClient, setAuthToken } = await import('./apiClient');
+  const originalFetch = globalThis.fetch;
+
+  try {
+    // Simulate a static host like Cloudflare Workers Static Assets returning 405 on POST and 200 text/html on GET /api/*
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.startsWith('/api/')) {
+        if (init?.method && init.method !== 'GET') {
+          return new Response('Method Not Allowed', {
+            status: 405,
+            headers: { 'content-type': 'text/plain' },
+          });
+        }
+        return new Response('<!doctype html><html><body>SPA Index</body></html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        });
+      }
+      throw new Error('Offline in unit test');
+    }) as typeof fetch;
+
+    setAuthToken(null);
+    const demoSession = await apiClient.startDemoSession('en');
+    assert.equal(demoSession.isDemo, true);
+    assert.ok(demoSession.farmer?.id);
+    assert.ok(demoSession.farm?.cropName);
+
+    const weatherRes = await apiClient.fetchWeather({
+      lat: demoSession.farm!.latitude,
+      lon: demoSession.farm!.longitude,
+      crop: demoSession.farm!.cropName,
+      mode: 'demo',
+    });
+    assert.ok(weatherRes.weather);
+    assert.ok(Array.isArray(weatherRes.weather.dailyForecast));
+    assert.ok(weatherRes.risk);
+
+    const marketRes = await apiClient.fetchMarket({
+      crop: 'Tomato',
+      district: 'Purba Bardhaman',
+      state: 'West Bengal',
+      mode: 'auto',
+    });
+    assert.ok(marketRes.estimate);
+    assert.equal(marketRes.estimate.available, true);
+
+    const notifRes = await apiClient.fetchNotifications();
+    assert.ok(Array.isArray(notifRes.notifications));
+    assert.ok(notifRes.notifications.length > 0);
+
+    const aiRes = await apiClient.askAssistant({
+      question: 'When should I irrigate my tomato field?',
+      language: 'en',
+      context: { cropName: 'Tomato', district: 'Purba Bardhaman', state: 'West Bengal' },
+    });
+    assert.equal(aiRes.provenance, 'DEMO');
+    assert.ok(aiRes.recommendation.length > 10);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
