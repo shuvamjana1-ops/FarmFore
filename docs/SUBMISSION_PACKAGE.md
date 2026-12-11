@@ -107,7 +107,7 @@ Every item below uses one of four strict verification statuses based strictly on
 
 | Checklist Item | Current Status | Verification Evidence / Required Action |
 | --- | --- | --- |
-| `[ ]` AWS Amplify skill installed in AWS Agent Toolkit | **PENDING — Requires my action.** | Follow [`docs/AGENT_TOOLKIT_WORKFLOW.md`](./AGENT_TOOLKIT_WORKFLOW.md) Step 2.1 in your local IDE/terminal to install and enable the AWS Amplify skill. |
+| `[x]` AWS Amplify skill installed in AWS Agent Toolkit | **COMPLETED — Verified.** | Installed `aws-amplify` (v3) via `aws agent-toolkit add-skill --skill-name aws-amplify` to `C:\Users\Shuvam\.agents\skills\aws-amplify` and `C:\Users\Shuvam\.claude\skills`. |
 | `[ ]` Genuine evidence of skill installation | **PENDING — Requires my action.** | `screenshots/01-amplify-skill-installed.png` is not yet present in `screenshots/`. Capture a real screenshot showing the Amplify skill active in your Agent Toolkit. |
 | `[ ]` Genuine evidence of skill usage | **PENDING — Requires my action.** | `screenshots/02-amplify-skill-usage-and-sandbox.png` is not yet present in `screenshots/`. Run Tasks A–C in [`docs/AGENT_TOOLKIT_WORKFLOW.md`](./AGENT_TOOLKIT_WORKFLOW.md) and capture a real screenshot. |
 | `[ ]` AWS Amplify deployment completed | **BLOCKED — Requires external configuration.** | `amplify.yml`, `/amplify/` Gen 2 definitions, and `src/services/amplifyConfig.ts` are present in the repo, but `amplify_outputs.json` and `screenshots/03-amplify-hosting-deployed.png` do not exist yet; requires pushing to GitHub and connecting the repository in AWS Amplify Console (or running `npx ampx sandbox`; see [`docs/AMPLIFY_DEPLOYMENT.md`](./AMPLIFY_DEPLOYMENT.md)). |
