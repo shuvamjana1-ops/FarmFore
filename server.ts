@@ -120,7 +120,14 @@ function createSessionToken(farmerId: string, isDemo: boolean): string {
 function verifySessionToken(
   token: string | undefined
 ): { farmerId: string; isDemo: boolean; exp: number } | null {
-  if (!token || typeof token !== 'string' || revokedTokens.has(token)) return null;
+  if (!token || typeof token !== 'string') return null;
+  const revokedExp = revokedTokens.get(token);
+  if (revokedExp !== undefined) {
+    if (revokedExp <= Date.now()) {
+      revokedTokens.delete(token);
+    }
+    return null;
+  }
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
@@ -191,8 +198,8 @@ function requireAuth(
 
 async function startServer() {
   const app = express();
-  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '5mb' }));
 
   // Safe security headers (preserve iframe compatibility; do not send X-Frame-Options)
@@ -208,11 +215,15 @@ async function startServer() {
           "default-src 'self'",
           "script-src 'self' 'unsafe-inline'",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-          "font-src 'self' https://fonts.gstatic.com data:",
-          "img-src 'self' data: blob: https:",
-          "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com",
+          "font-src 'self' data: https://fonts.gstatic.com",
+          "img-src 'self' data: blob:",
+          "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://*.open-meteo.com https://*.amazonaws.com https://*.amazoncognito.com",
+          "media-src 'self' blob:",
+          "worker-src 'self' blob:",
+          "manifest-src 'self'",
           "object-src 'none'",
           "base-uri 'self'",
+          "form-action 'self'",
         ].join('; ')
       );
     }
@@ -392,8 +403,8 @@ async function startServer() {
   app.post('/api/auth/logout', requireAuth, (req, res) => {
     const { token, exp } = (req as AuthedRequest).authSession;
     const now = Date.now();
-    for (const [revokedToken, expMs] of revokedTokens.entries()) {
-      if (expMs <= now) {
+    for (const [revokedToken, expiresAt] of revokedTokens.entries()) {
+      if (expiresAt <= now) {
         revokedTokens.delete(revokedToken);
       }
     }
@@ -841,26 +852,35 @@ async function startServer() {
       ? req.body.language
       : farmer?.preferredLanguage || 'en';
     const rawContextObj =
-      typeof req.body?.context === 'object' && req.body.context !== null && !Array.isArray(req.body.context)
+      typeof req.body?.context === 'object' &&
+      req.body.context !== null &&
+      !Array.isArray(req.body.context)
         ? (req.body.context as Record<string, unknown>)
         : {};
-    const safeClientContext: Record<string, unknown> = {};
-    for (const key of ['weather', 'cropRisk', 'marketPrices']) {
-      if (key in rawContextObj) {
-        safeClientContext[key] = rawContextObj[key];
+    const allowedClientContextKeys = [
+      'weatherSummary',
+      'cropRisk',
+      'marketPrices',
+      'riskLevel',
+    ] as const;
+    const clientContext: Record<string, unknown> = {};
+    for (const key of allowedClientContextKeys) {
+      if (Object.prototype.hasOwnProperty.call(rawContextObj, key) && rawContextObj[key] !== undefined) {
+        clientContext[key] = rawContextObj[key];
       }
     }
     const rawHistory: ChatHistoryTurn[] = Array.isArray(req.body?.history)
       ? req.body.history
-          .slice(-6)
           .filter(
             (item: unknown): item is ChatHistoryTurn =>
               typeof item === 'object' &&
               item !== null &&
               ((item as ChatHistoryTurn).role === 'user' ||
                 (item as ChatHistoryTurn).role === 'assistant') &&
-              typeof (item as ChatHistoryTurn).text === 'string'
+              typeof (item as ChatHistoryTurn).text === 'string' &&
+              (item as ChatHistoryTurn).text.trim().length > 0
           )
+          .slice(-6)
           .map((item: ChatHistoryTurn) => ({
             role: item.role,
             text: item.text.trim().slice(0, 500),
@@ -872,12 +892,20 @@ async function startServer() {
       return;
     }
 
+    const season = detectIndianSeason(farm?.sowingDate);
     const groundedContext = {
-      ...safeClientContext,
+      ...clientContext,
+      farmerName: farmer?.name || 'Farmer',
       cropName: farm?.cropName || 'Unknown',
       landSizeAcres: farm?.landSize || null,
       sowingDate: farm?.sowingDate || null,
-      season: detectIndianSeason(farm?.sowingDate),
+      season,
+      crop: {
+        cropName: farm?.cropName || 'Unknown',
+        landSizeAcres: farm?.landSize || null,
+        sowingDate: farm?.sowingDate || undefined,
+        season,
+      },
       location: farmer
         ? {
             country: farmer.country || 'India',
@@ -910,8 +938,10 @@ async function startServer() {
             ? 'CROP_CARE'
             : 'GENERAL';
 
-    // 1. Amazon Bedrock (Production AWS SDK v3 path)
-    if (serverEnv.status.bedrockConfigured) {
+    const freeTierOnly = (process.env.AI_FREE_TIER_ONLY || 'true').toLowerCase() !== 'false';
+
+    // 1. Optional Amazon Bedrock (only invoked when AI_FREE_TIER_ONLY=false and Bedrock is explicitly configured)
+    if (!freeTierOnly && serverEnv.status.bedrockConfigured) {
       try {
         const bedrockResult = await invokeBedrockAdvisor({
           question,

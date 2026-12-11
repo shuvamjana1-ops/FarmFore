@@ -80,14 +80,14 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ isAuthenticated, onN
             </svg>
           </div>
 
-          <p className="font-mono text-sm font-medium text-[#5EBE97]">
+          <p className="font-mono text-sm font-semibold text-[#5EBE97]">
             Error 404
           </p>
           <h1 className="mt-2 font-display text-5xl sm:text-6xl font-semibold tracking-tight text-[#5EBE97] tabular-nums">
             404
           </h1>
           <h2 className="mt-3 font-display text-xl sm:text-2xl font-semibold text-[#D6F7E8]">
-            Looks like this field doesn&apos;t exist
+            Looks like this field doesn&apos;t exist.
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[#A6D2C1] leading-relaxed max-w-md mx-auto">
             Sorry, the page you&apos;re looking for could not be found. Let&apos;s get you back to

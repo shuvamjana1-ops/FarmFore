@@ -77,10 +77,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     language === 'en' ? 'Growing Today, Securing Tomorrow' : t.landing.headline;
   const heroSubtitle =
     language === 'en'
-      ? 'Field-level weather forecasts, local mandi prices, and plain-language crop advice for smallholder farmers in their own language.'
+      ? 'Practical farming intelligence that helps farmers protect their crops, understand weather risks, and make smarter selling decisions.'
       : t.landing.subheadline;
   const primaryCtaLabel =
     language === 'en' ? 'Start Farming Smarter' : t.landing.primaryCta;
+  const secondaryCtaLabel =
+    language === 'en' ? 'Try Sample Farmer Demo' : t.landing.secondaryCta;
 
   return (
     <div className="min-h-screen w-full me-canvas text-[#D6F7E8]">
@@ -292,11 +294,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     onClick={onStartDemo}
                     disabled={demoLoading}
                   >
-                    <span>{t.landing.secondaryCta}</span>
+                    <span>{secondaryCtaLabel}</span>
                   </SecondaryButton>
                 </div>
 
-                <p className="mt-4 text-sm text-[#82B3A0]">
+                <p className="mt-5 text-sm text-[#82B3A0]">
                   English · বাংলা · हिन्दी + 9 Indian languages
                 </p>
               </div>
@@ -320,10 +322,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-xs font-medium text-[#5EBE97]">
-                            Weather Insight Preview
+                          <p className="text-xs font-semibold text-[#5EBE97]">
+                            Weather insight preview
                           </p>
-                          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.6875rem] font-mono font-medium border border-[#FBBF24]/40 bg-[#F59E0B]/15 text-[#FDE68A]">
+                          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.625rem] font-mono font-semibold uppercase tracking-wide border border-[#FBBF24]/40 bg-[#F59E0B]/15 text-[#FDE68A]">
                             DEMO DATA
                           </span>
                         </div>
@@ -387,8 +389,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="me-container">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               <div className="lg:col-span-5 min-w-0">
-                <p className="text-xs font-medium text-[#5EBE97]">
-                  Our Mission
+                <p className="text-xs font-semibold text-[#5EBE97]">
+                  Our mission
                 </p>
                 <h2 className="mt-2 font-display font-semibold tracking-tight text-[#D6F7E8] me-title-h2">
                   Built for India’s 1–3 acre smallholder farmers
@@ -446,8 +448,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section id="features" className="me-section-full border-t border-[#5EBE97]/16">
           <div className="me-container">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium text-[#5EBE97]">
-                Core Intelligence
+              <p className="text-xs font-semibold text-[#5EBE97]">
+                Core intelligence
               </p>
               <h2 className="mt-2 font-display font-semibold tracking-tight text-[#D6F7E8] me-title-h2">
                 {t.landing.featureSectionTitle}
@@ -555,9 +557,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="me-container">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5 min-w-0">
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#5EBE97]">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#5EBE97]">
                   <Compass className="w-4 h-4" aria-hidden="true" />
-                  <span>Supported Indian Regions</span>
+                  <span>Supported Indian regions</span>
                 </div>
                 <h2 className="mt-2 font-display font-semibold text-[#D6F7E8] me-title-h2">
                   Every Indian State, Union Territory, and District
@@ -610,8 +612,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
               <div className="lg:col-span-7 min-w-0">
-                <p className="text-xs font-medium text-[#5EBE97]">
-                  Impact for Small Farmers
+                <p className="text-xs font-semibold text-[#5EBE97]">
+                  Impact for small farmers
                 </p>
                 <h2 className="mt-2 font-display font-semibold tracking-tight text-[#D6F7E8] me-title-h2">
                   {t.landing.impactTitle}

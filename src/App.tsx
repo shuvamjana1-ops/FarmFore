@@ -446,15 +446,21 @@ export default function App() {
     }
   }, [handleAuthenticated, language, toast]);
 
-  // Support ?autostart=1 to jump directly into the populated Demo Dashboard once I18nProvider is ready
+  // Restore active AWS Amplify Auth (Cognito) session or handle ?autostart=1 once I18nProvider is ready
   useEffect(() => {
     if (!isInitialized || autostartHandledRef.current) return;
+    autostartHandledRef.current = true;
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1') {
-      autostartHandledRef.current = true;
       void handleStartDemo();
+      return;
     }
-  }, [handleStartDemo, isInitialized]);
+    void apiClient.restoreSession().then((restored) => {
+      if (restored) {
+        void handleAuthenticated(restored);
+      }
+    });
+  }, [handleAuthenticated, handleStartDemo, isInitialized]);
 
   const handleProfileSaved = async (updatedFarmer: Farmer, updatedFarm: Farm) => {
     if (!session) return;

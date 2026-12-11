@@ -148,7 +148,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
 
             {stateMatches.length > 0 && (
               <div>
-                <div className="px-3.5 py-1.5 text-xs font-medium text-[#5EBE97] bg-[#071D16]/55">
+                <div className="px-3.5 py-1.5 text-xs font-semibold text-[#5EBE97] bg-[#071D16]/55">
                   States ({stateMatches.length})
                 </div>
                 {stateMatches.map((st) => {
@@ -182,7 +182,7 @@ export const StateSelector: React.FC<StateSelectorProps> = ({
 
             {utMatches.length > 0 && (
               <div>
-                <div className="px-3.5 py-1.5 text-xs font-medium text-[#5EBE97] bg-[#071D16]/55">
+                <div className="px-3.5 py-1.5 text-xs font-semibold text-[#5EBE97] bg-[#071D16]/55">
                   Union Territories ({utMatches.length})
                 </div>
                 {utMatches.map((ut) => {

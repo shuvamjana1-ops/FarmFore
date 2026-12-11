@@ -257,7 +257,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
 
       {/* Quick Prompts */}
       <section aria-label={t.assistant.quickPromptsTitle}>
-        <p className="text-xs font-medium text-[#5EBE97] mb-2.5">
+        <p className="text-xs font-semibold text-[#5EBE97] mb-2.5">
           {t.assistant.quickPromptsTitle}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -365,10 +365,10 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                 {isTranscribing ? (
                   <Loader2 className="w-4 h-4 animate-spin text-[#5EBE97] shrink-0" aria-hidden="true" />
                 ) : (
-                  <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#5EBE97] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-[#5EBE97]" />
-                  </span>
+                  <span
+                    className="inline-flex rounded-full h-2.5 w-2.5 bg-[#5EBE97] shrink-0"
+                    aria-hidden="true"
+                  />
                 )}
                 <span className="font-medium break-words">
                   {isTranscribing
@@ -418,38 +418,36 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               />
 
               {/* Microphone Speech Recognition Button */}
-              <div className="relative inline-flex shrink-0">
-                <button
-                  type="button"
-                  onClick={toggleListening}
-                  disabled={loading || isTranscribing || !isSpeechSupported}
-                  aria-label={isListening ? t.assistant.voiceStopLabel : t.assistant.voiceStartLabel}
-                  aria-pressed={isListening}
-                  title={
-                    isListening
-                      ? `${t.assistant.voiceStopLabel} (${voiceLocale.nativeName})`
-                      : `${t.assistant.voiceStartLabel} (${voiceLocale.nativeName})`
-                  }
-                  className={`relative z-10 min-h-[3rem] px-3.5 py-2.5 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 shrink-0 border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] disabled:opacity-50 ${
-                    isListening
-                      ? 'me-mic-active-glow bg-[#5EBE97] text-[#071D16] border-[#D6F7E8]'
-                      : 'bg-[#174D38] text-[#D6F7E8] border-[#5EBE97]/35 hover:bg-[#2E7D5B] hover:border-[#5EBE97]/75'
-                  }`}
-                >
-                  {isTranscribing ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#5EBE97]" aria-hidden="true" />
-                  ) : isListening ? (
-                    <Square className="w-4 h-4 fill-current" aria-hidden="true" />
-                  ) : isSpeechSupported ? (
-                    <Mic className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
-                  ) : (
-                    <MicOff className="w-4 h-4 text-[#82B3A0]" aria-hidden="true" />
-                  )}
-                  <span className="hidden min-[440px]:inline">
-                    {isListening ? t.assistant.voiceStopLabel : t.assistant.voiceStartLabel}
-                  </span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={loading || isTranscribing || !isSpeechSupported}
+                aria-label={isListening ? t.assistant.voiceStopLabel : t.assistant.voiceStartLabel}
+                aria-pressed={isListening}
+                title={
+                  isListening
+                    ? `${t.assistant.voiceStopLabel} (${voiceLocale.nativeName})`
+                    : `${t.assistant.voiceStartLabel} (${voiceLocale.nativeName})`
+                }
+                className={`min-h-[3rem] px-3.5 py-2.5 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 shrink-0 border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EBE97] disabled:opacity-50 ${
+                  isListening
+                    ? 'bg-[#5EBE97] text-[#071D16] border-[#D6F7E8] ring-2 ring-[#5EBE97] ring-offset-2 ring-offset-[#0E3B2E]'
+                    : 'bg-[#174D38] text-[#D6F7E8] border-[#5EBE97]/35 hover:bg-[#2E7D5B] hover:border-[#5EBE97]/75'
+                }`}
+              >
+                {isTranscribing ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#5EBE97]" aria-hidden="true" />
+                ) : isListening ? (
+                  <Square className="w-4 h-4 fill-current" aria-hidden="true" />
+                ) : isSpeechSupported ? (
+                  <Mic className="w-4 h-4 text-[#5EBE97]" aria-hidden="true" />
+                ) : (
+                  <MicOff className="w-4 h-4 text-[#82B3A0]" aria-hidden="true" />
+                )}
+                <span className="hidden min-[440px]:inline">
+                  {isListening ? t.assistant.voiceStopLabel : t.assistant.voiceStartLabel}
+                </span>
+              </button>
             </div>
 
             <PrimaryButton

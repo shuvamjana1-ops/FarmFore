@@ -29,7 +29,7 @@ export const enTranslations = {
   // Landing Page
   landing: {
     kicker: 'Built for 1–3 acre smallholder farms',
-    headline: 'Your Farm, Your Future, Smarter Decisions',
+    headline: 'Your Farm. Your Future. Smarter Decisions',
     subheadline:
       'FarmFore turns local weather forecasts and regional mandi prices into plain-language daily guidance in English, Bengali, and Hindi—designed for everyday smartphones.',
     primaryCta: 'Start Farming Smarter',

@@ -5,7 +5,7 @@ import { LanguageSelector } from '../../components/LanguageSelector';
 import { DashboardCard, PrimaryButton, SecondaryButton } from '../../components/ui';
 import { mapFriendlyError, useToast } from '../../context/ToastContext';
 import { useI18n } from '../../hooks/useI18n';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, ApiError } from '../../services/apiClient';
 import type { AuthSession } from '../../types';
 
 interface AuthPageProps {
@@ -27,17 +27,24 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [confirmationCode, setConfirmationCode] = useState('');
+  const [resendingCode, setResendingCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
+    setConfirmationEmail(null);
+    setConfirmationCode('');
     setError(null);
   }, [initialMode]);
 
   const switchMode = (next: 'signin' | 'signup') => {
     setMode(next);
+    setConfirmationEmail(null);
+    setConfirmationCode('');
     setError(null);
     onModeChange?.(next);
   };
@@ -80,6 +87,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       }
       onAuthenticated(session);
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'CONFIRM_SIGN_UP_REQUIRED') {
+        setConfirmationEmail(email.trim().toLowerCase());
+        setConfirmationCode('');
+        setError(null);
+        toast.info('Check your email for the 6-digit verification code.');
+        return;
+      }
       const friendly = mapFriendlyError(
         err,
         mode === 'signin'
@@ -90,6 +104,53 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       toast.error(friendly);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleConfirmCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirmationEmail || loading) return;
+    setError(null);
+    const trimmedCode = confirmationCode.trim();
+    if (!trimmedCode) {
+      setError('Please enter the verification code sent to your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const session = await apiClient.confirmSignUp({
+        email: confirmationEmail,
+        password,
+        code: trimmedCode,
+      });
+      toast.success('Email verified. Welcome to FarmFore.');
+      onAuthenticated(session);
+    } catch (err) {
+      const friendly = mapFriendlyError(
+        err,
+        'Verification code is invalid or expired. Please try again.'
+      );
+      setError(friendly);
+      toast.error(friendly);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!confirmationEmail || resendingCode) return;
+    setResendingCode(true);
+    setError(null);
+    try {
+      await apiClient.resendVerificationCode(confirmationEmail);
+      toast.success('A new verification code has been sent to your email.');
+    } catch (err) {
+      const friendly = mapFriendlyError(err, 'Unable to resend verification code right now.');
+      setError(friendly);
+      toast.error(friendly);
+    } finally {
+      setResendingCode(false);
     }
   };
 
@@ -183,69 +244,125 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-              {mode === 'signup' && (
+            {confirmationEmail ? (
+              <form onSubmit={handleConfirmCode} className="mt-6 space-y-4" noValidate>
+                <div className="rounded-xl border border-[#5EBE97]/30 bg-[#071D16]/70 px-4 py-3 text-sm text-[#D6F7E8]">
+                  Enter the 6-digit verification code sent to{' '}
+                  <span className="font-semibold text-[#5EBE97]">{confirmationEmail}</span>.
+                </div>
+
                 <div>
                   <label
-                    htmlFor="auth-name"
+                    htmlFor="auth-verification-code"
                     className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
                   >
-                    {t.auth.fullNameLabel}
+                    Email verification code
                   </label>
                   <input
-                    id="auth-name"
+                    id="auth-verification-code"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t.auth.fullNamePlaceholder}
+                    value={confirmationCode}
+                    onChange={(e) => setConfirmationCode(e.target.value)}
+                    placeholder="123456"
+                    className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base tracking-widest font-mono"
+                  />
+                </div>
+
+                <PrimaryButton type="submit" size="lg" fullWidth disabled={loading} className="mt-2">
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                  <span>Verify &amp; Continue</span>
+                </PrimaryButton>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleResendCode}
+                    disabled={resendingCode}
+                    className="text-sm font-semibold text-[#5EBE97] hover:text-[#D6F7E8] transition-colors disabled:opacity-60"
+                  >
+                    {resendingCode ? 'Sending code…' : 'Resend verification code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmationEmail(null);
+                      setConfirmationCode('');
+                      setError(null);
+                    }}
+                    className="text-sm text-[#A6D2C1] hover:text-[#D6F7E8] transition-colors"
+                  >
+                    Use a different email
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+                {mode === 'signup' && (
+                  <div>
+                    <label
+                      htmlFor="auth-name"
+                      className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
+                    >
+                      {t.auth.fullNameLabel}
+                    </label>
+                    <input
+                      id="auth-name"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t.auth.fullNamePlaceholder}
+                      className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="auth-email"
+                    className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
+                  >
+                    {t.auth.emailLabel}
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.auth.emailPlaceholder}
                     className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
                   />
                 </div>
-              )}
 
-              <div>
-                <label
-                  htmlFor="auth-email"
-                  className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
-                >
-                  {t.auth.emailLabel}
-                </label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.auth.emailPlaceholder}
-                  className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
-                />
-              </div>
+                <div>
+                  <label
+                    htmlFor="auth-password"
+                    className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
+                  >
+                    {t.auth.passwordLabel}
+                  </label>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t.auth.passwordPlaceholder}
+                    className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
+                  />
+                </div>
 
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="block text-sm font-semibold text-[#D6F7E8] mb-1.5"
-                >
-                  {t.auth.passwordLabel}
-                </label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t.auth.passwordPlaceholder}
-                  className="w-full min-h-[2.875rem] rounded-xl me-input px-3.5 py-2.5 text-base"
-                />
-              </div>
-
-              <PrimaryButton type="submit" size="lg" fullWidth disabled={loading} className="mt-2">
-                {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>{mode === 'signup' ? t.auth.submitSignUp : t.auth.submitSignIn}</span>
-              </PrimaryButton>
-            </form>
+                <PrimaryButton type="submit" size="lg" fullWidth disabled={loading} className="mt-2">
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                  <span>{mode === 'signup' ? t.auth.submitSignUp : t.auth.submitSignIn}</span>
+                </PrimaryButton>
+              </form>
+            )}
           </DashboardCard>
 
           {/* Clearly Marked Demo Mode Panel */}

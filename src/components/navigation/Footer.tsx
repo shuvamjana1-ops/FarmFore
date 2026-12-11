@@ -32,7 +32,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               Growing Today, Securing Tomorrow
             </p>
             <p className="text-sm text-[#A6D2C1] leading-relaxed max-w-md">
-              Agricultural decision support helping smallholder farmers across all 28 Indian
+              Agricultural intelligence helping smallholder farmers across all 28 Indian
               states and 8 Union Territories monitor district weather risks, inspect local mandi
               prices, and receive plain-language crop advice.
             </p>
@@ -41,9 +41,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* PRODUCT */}
+          {/* Product */}
           <nav aria-label="Product links" className="lg:col-span-3 min-w-0">
-            <h2 className="text-xs font-medium text-[#5EBE97] mb-3.5">
+            <h2 className="text-xs font-semibold text-[#5EBE97] mb-3.5">
               Product
             </h2>
             <ul className="space-y-2.5 text-sm">
@@ -95,9 +95,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </ul>
           </nav>
 
-          {/* RESOURCES */}
+          {/* Resources */}
           <nav aria-label="Resource links" className="lg:col-span-2 min-w-0">
-            <h2 className="text-xs font-medium text-[#5EBE97] mb-3.5">
+            <h2 className="text-xs font-semibold text-[#5EBE97] mb-3.5">
               Resources
             </h2>
             <ul className="space-y-2.5 text-sm">
@@ -131,9 +131,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </ul>
           </nav>
 
-          {/* LEGAL */}
+          {/* Legal */}
           <nav aria-label="Legal links" className="lg:col-span-2 min-w-0">
-            <h2 className="text-xs font-medium text-[#5EBE97] mb-3.5">
+            <h2 className="text-xs font-semibold text-[#5EBE97] mb-3.5">
               Legal
             </h2>
             <ul className="space-y-2.5 text-sm">

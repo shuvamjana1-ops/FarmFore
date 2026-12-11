@@ -270,7 +270,7 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
 
       <main className="flex-1 me-container-narrow py-10 sm:py-14 space-y-8">
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#5EBE97]">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#5EBE97]">
             <Icon className="w-4 h-4" aria-hidden="true" />
             <span>{content.eyebrow}</span>
           </div>

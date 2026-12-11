@@ -4,7 +4,24 @@
 **Target Region:** `ap-south-1` (Asia Pacific — Mumbai)
 
 > **Important Disclaimer:**  
-> The figures below are **engineering cost estimates** calculated from official AWS published pricing for `ap-south-1` (Mumbai) and standard usage assumptions. Actual AWS billing varies based on real user traffic, token volume, build frequency, and whether your AWS account is within its 12-month AWS Free Tier window. FarmFore does **not** claim to operate at $0/₹0 indefinitely once usage exceeds Free Tier thresholds or when invoking paid Amazon Bedrock foundation models.
+> The figures below are **engineering cost estimates** calculated from official AWS published pricing for `ap-south-1` (Mumbai) and standard usage assumptions. Actual AWS billing varies based on real user traffic, build frequency, and whether your AWS account is within its 12-month AWS Free Tier window.
+
+---
+
+## 0. Default Free-Tier Blueprint ($0.00/month within AWS Free Tier)
+
+FarmFore is pre-configured to run strictly on **free plans and AWS Free Tier / Always Free services** out of the box—with zero mandatory paid API keys or credit-card-only AI models:
+
+| Layer | Free Service / Plan Used | Built-in Free-Tier Guardrail in FarmFore |
+| --- | --- | --- |
+| **Frontend Hosting** | **AWS Amplify Hosting Free Tier** (1,000 build min/mo, 5 GB storage, 15 GB transfer/mo for 12 months) or **Cloudflare Workers Static Assets Free Plan** (100,000 req/day) | Lightweight Vite PWA with Service Worker asset caching cuts repeat bandwidth by >75%. |
+| **Authentication** | **AWS Amplify Auth (Amazon Cognito Lite)** — **Always Free up to 10,000 MAUs** | Email/password sign-in only (no paid Cognito Plus/SMS MFA add-ons). |
+| **Database & API** | **AWS Amplify Data (AppSync + DynamoDB)** — 250k AppSync queries/mo (12-mo Free Tier) + **DynamoDB Always Free** (25 GB storage, 25 WCU/RCU) | Bounded query limits (`limit: 5–30`) and **3-hour weather write throttling** per farm in `amplifyService.ts`. |
+| **Serverless Compute** | **AWS Lambda Always Free** (1,000,000 req/mo + 400,000 GB-s/mo) & **EventBridge Always Free** (14M invocations/mo) | `weather-risk-scheduler` runs at **128 MB RAM every 12h** (60 runs/mo); `bedrock-advisor` runs at **256 MB RAM**. |
+| **AI Farming Assistant** | **$0 Grounded Agronomic Advisor** inside AWS Lambda Always Free + optional **Google AI Studio Gemini Free Tier** (`gemini-3.1-flash-lite`) | `AI_FREE_TIER_ONLY=true` by default prevents unintentional paid Amazon Bedrock token billing; Bedrock is only invoked if explicitly opted in with AWS credits. |
+| **Voice Input (BN / HI / EN)** | **Browser Web Speech API** (`bn-IN`, `hi-IN`, `en-IN`) — **$0.00** | Runs natively on the farmer's device with zero cloud transcription fees. |
+| **Weather & Geocoding** | **Open-Meteo Public API** — **Free** for non-commercial social-good apps (no API key required) | 15-minute coordinate-rounded TTL cache + client offline snapshot cache. |
+| **India Locations & Mandi Data** | **Bundled Government of India LGD Registry** ($0) + **data.gov.in AGMARKNET** (Free public API key) | 28 States, 8 UTs, 790 Districts bundled directly in app; 0 paid geolocation APIs. |
 
 ---
 

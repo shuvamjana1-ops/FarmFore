@@ -70,14 +70,8 @@
   --status-danger-border: rgba(248, 113, 113, 0.38);
 
   /* ==========================================================================
-     ELEVATION, SHADOWS & SURFACES
+     ELEVATION & SHADOWS
      ========================================================================== */
-  --shadow-card: 0 1px 2px 0 rgba(2, 12, 8, 0.35);
-  --shadow-elevated: 0 12px 28px -12px rgba(2, 12, 8, 0.65);
-  --shadow-mint-subtle: 0 1px 2px 0 rgba(2, 12, 8, 0.35);
-
-  --gradient-canvas: none;
-  --gradient-card: none;
-  --gradient-card-deep: none;
-  --gradient-emerald-accent: none;
+  --shadow-card: 0 12px 30px -12px rgba(2, 12, 8, 0.55);
+  --shadow-elevated: 0 20px 44px -16px rgba(2, 12, 8, 0.72);
 }

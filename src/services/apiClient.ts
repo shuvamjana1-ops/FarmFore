@@ -12,6 +12,7 @@ import { fetchLocationMarketIntelligence } from '../features/market/marketServic
 import { buildGroundedDemoAdvice } from '../features/recommendations/locationAwareAI';
 import { resolveIndianLocationCoordinates } from '../features/weather/geocodingService';
 import { fetchOpenMeteoWeather } from '../features/weather/weatherService';
+import { amplifyService } from './amplifyService';
 import {
   buildDemoNotifications,
   buildDemoWeatherFallback,
@@ -33,6 +34,7 @@ import type {
 
 // Keep auth Bearer token strictly in JS memory (never localStorage/sessionStorage)
 let inMemoryToken: string | null = null;
+let amplifySessionActive = false;
 
 // Client-side state used when running in Demo Mode or on static deployments (e.g., Cloudflare Workers static assets)
 let clientActiveFarmer: Farmer = { ...DEMO_FARMER };
@@ -44,68 +46,208 @@ let clientNotifications: FarmNotification[] = buildDemoNotifications(
 let clientRecommendations: AIRecommendation[] = [];
 
 const CLIENT_ACCOUNTS_STORAGE_KEY = 'farmfore_client_accounts_v1';
+const PBKDF2_ITERATIONS = 100_000;
+const FALLBACK_HASH_ROUNDS = 1000;
+
+type ClientPasswordAlgo = 'pbkdf2-sha256' | 'fallback-sha256';
 
 interface ClientStoredAccount {
   farmer: Farmer;
   farm: Farm | null;
   passwordSalt: string;
   passwordHash: string;
+  hashAlgo?: ClientPasswordAlgo;
 }
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function timingSafeHexEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+function encodeUtf8Bytes(value: string): Uint8Array<ArrayBuffer> {
+  if (typeof TextEncoder !== 'undefined') {
+    const encoded = new TextEncoder().encode(value);
+    const copy = new Uint8Array(encoded.byteLength);
+    copy.set(encoded);
+    return copy;
+  }
+  const bytes = new Uint8Array(value.length);
+  for (let i = 0; i < value.length; i += 1) {
+    bytes[i] = value.charCodeAt(i) & 0xff;
+  }
+  return bytes;
+}
+
+function generateSaltHex(byteLength = 16): string {
+  const bytes = new Uint8Array(byteLength);
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < byteLength; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return bytesToHex(bytes);
+}
+
+function timingSafeEqualStrings(a: string, b: string): boolean {
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i += 1) {
+    const codeA = i < a.length ? a.charCodeAt(i) : 0;
+    const codeB = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= codeA ^ codeB;
   }
   return diff === 0;
 }
 
-async function hashClientPassword(
-  password: string,
-  saltHex?: string
-): Promise<{ salt: string; hash: string }> {
-  const cryptoApi = globalThis.crypto;
-  const actualSalt =
-    saltHex ||
-    (cryptoApi?.getRandomValues
-      ? bytesToHex(cryptoApi.getRandomValues(new Uint8Array(16)))
-      : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`);
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
 
-  if (cryptoApi?.subtle) {
-    const enc = new TextEncoder();
-    const keyMaterial = await cryptoApi.subtle.importKey(
+function sha256HexFallback(input: string): string {
+  const bytes = encodeUtf8Bytes(input);
+  const bitLen = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const w = new Uint32Array(64);
+  const rotr = (n: number, x: number) => (x >>> n) | (x << (32 - n));
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(7, w[i - 15]) ^ rotr(18, w[i - 15]) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(17, w[i - 2]) ^ rotr(19, w[i - 2]) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i += 1) {
+      const s1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (hh + s1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const s0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (s0 + maj) >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+
+    h[0] = (h[0] + a) >>> 0;
+    h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0;
+    h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0;
+    h[5] = (h[5] + f) >>> 0;
+    h[6] = (h[6] + g) >>> 0;
+    h[7] = (h[7] + hh) >>> 0;
+  }
+
+  return Array.from(h, (word) => word.toString(16).padStart(8, '0')).join('');
+}
+
+function fallbackIteratedHash(password: string, salt: string): string {
+  let digest = sha256HexFallback(`${salt}:${password}`);
+  for (let i = 1; i < FALLBACK_HASH_ROUNDS; i += 1) {
+    digest = sha256HexFallback(`${salt}:${digest}`);
+  }
+  return digest;
+}
+
+async function deriveClientPasswordHash(
+  password: string,
+  salt: string,
+  preferredAlgo?: ClientPasswordAlgo
+): Promise<{ hash: string; algo: ClientPasswordAlgo } | null> {
+  const subtle = globalThis.crypto?.subtle;
+  const wantPbkdf2 = preferredAlgo ? preferredAlgo === 'pbkdf2-sha256' : Boolean(subtle);
+
+  if (wantPbkdf2) {
+    if (!subtle || typeof subtle.importKey !== 'function' || typeof subtle.deriveBits !== 'function') {
+      return null;
+    }
+    const keyMaterial = await subtle.importKey(
       'raw',
-      enc.encode(password),
+      encodeUtf8Bytes(password),
       'PBKDF2',
       false,
       ['deriveBits']
     );
-    const derivedBits = await cryptoApi.subtle.deriveBits(
+    const derivedBits = await subtle.deriveBits(
       {
         name: 'PBKDF2',
-        salt: enc.encode(actualSalt),
-        iterations: 100_000,
+        salt: encodeUtf8Bytes(salt),
+        iterations: PBKDF2_ITERATIONS,
         hash: 'SHA-256',
       },
       keyMaterial,
       256
     );
-    return { salt: actualSalt, hash: `pbkdf2:${bytesToHex(new Uint8Array(derivedBits))}` };
+    return {
+      hash: bytesToHex(new Uint8Array(derivedBits)),
+      algo: 'pbkdf2-sha256',
+    };
   }
 
-  // Fallback only when WebCrypto SubtleCrypto is unavailable (e.g. non-secure HTTP context)
-  let h1 = 0x811c9dc5;
-  const input = `${actualSalt}:${password}`;
-  for (let i = 0; i < input.length; i++) {
-    h1 ^= input.charCodeAt(i);
-    h1 = Math.imul(h1, 0x01000193);
+  return {
+    hash: fallbackIteratedHash(password, salt),
+    algo: 'fallback-sha256',
+  };
+}
+
+async function hashClientPassword(
+  password: string
+): Promise<{ salt: string; hash: string; algo: ClientPasswordAlgo }> {
+  const salt = generateSaltHex(16);
+  const derived = await deriveClientPasswordHash(password, salt);
+  if (!derived) {
+    return {
+      salt,
+      hash: fallbackIteratedHash(password, salt),
+      algo: 'fallback-sha256',
+    };
   }
-  return { salt: actualSalt, hash: `fnv1a:${(h1 >>> 0).toString(16)}` };
+  return { salt, hash: derived.hash, algo: derived.algo };
+}
+
+async function verifyClientPassword(
+  password: string,
+  stored: ClientStoredAccount
+): Promise<boolean> {
+  if (!stored.passwordSalt || !stored.passwordHash) {
+    return false;
+  }
+  const algo: ClientPasswordAlgo = stored.hashAlgo || 'pbkdf2-sha256';
+  const derived = await deriveClientPasswordHash(password, stored.passwordSalt, algo);
+  if (!derived) {
+    return false;
+  }
+  return timingSafeEqualStrings(derived.hash, stored.passwordHash);
 }
 
 function loadClientAccounts(): Record<string, ClientStoredAccount> {
@@ -144,6 +286,7 @@ export function setAuthToken(token: string | null) {
   inMemoryToken = token;
   if (token === null) {
     backendMode = 'unknown';
+    amplifySessionActive = false;
   }
 }
 
@@ -271,7 +414,25 @@ async function apiRequest<T>(path: string, init?: RequestInit, timeoutMs = 15000
 }
 
 export const apiClient = {
+  getAmplifyStatus() {
+    return amplifyService.getStatus();
+  },
+
+  async restoreSession(): Promise<AuthSession | null> {
+    if (!amplifyService.isReadyForAuth()) return null;
+    const restored = await amplifyService.restoreSession();
+    if (restored) {
+      amplifySessionActive = true;
+      setAuthToken(restored.token);
+      clientActiveFarmer = restored.farmer;
+      clientActiveFarm = restored.farm;
+      return restored;
+    }
+    return null;
+  },
+
   async startDemoSession(preferredLanguage: Language = 'en'): Promise<AuthSession> {
+    amplifySessionActive = false;
     try {
       const data = await apiRequest<AuthSession>('/api/auth/demo', { method: 'POST' });
       if (data && data.token && data.farmer) {
@@ -308,11 +469,30 @@ export const apiClient = {
     password: string;
     preferredLanguage: Language;
   }): Promise<AuthSession> {
+    if (amplifyService.isReadyForAuth()) {
+      const outcome = await amplifyService.signUp(input);
+      if (outcome.needsConfirmation) {
+        throw new ApiError(
+          'Please enter the 6-digit verification code sent to your email address.',
+          202,
+          'CONFIRM_SIGN_UP_REQUIRED'
+        );
+      }
+      if (outcome.session) {
+        amplifySessionActive = true;
+        setAuthToken(outcome.session.token);
+        clientActiveFarmer = outcome.session.farmer;
+        clientActiveFarm = outcome.session.farm;
+        return outcome.session;
+      }
+    }
+
     try {
       const data = await apiRequest<AuthSession>('/api/auth/signup', {
         method: 'POST',
         body: JSON.stringify(input),
       });
+      amplifySessionActive = false;
       setAuthToken(data.token);
       clientActiveFarmer = data.farmer;
       clientActiveFarm = data.farm;
@@ -326,7 +506,8 @@ export const apiClient = {
       if (
         !cleanName ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ||
-        input.password.length < 6
+        input.password.length < 6 ||
+        input.password.length > 128
       ) {
         throw new ApiError(
           'Valid name, email address, and password (6–128 chars) are required.',
@@ -359,12 +540,13 @@ export const apiClient = {
         isDemo: false,
         createdAt: new Date().toISOString(),
       };
-      const { salt, hash } = await hashClientPassword(input.password);
+      const { salt, hash, algo } = await hashClientPassword(input.password);
       accounts[cleanEmail] = {
         farmer,
         farm: null,
         passwordSalt: salt,
         passwordHash: hash,
+        hashAlgo: algo,
       };
       saveClientAccounts(accounts);
       clientActiveFarmer = farmer;
@@ -381,12 +563,51 @@ export const apiClient = {
     }
   },
 
+  async confirmSignUp(input: {
+    email: string;
+    password: string;
+    code: string;
+  }): Promise<AuthSession> {
+    const session = await amplifyService.confirmSignUpAndSignIn(input);
+    amplifySessionActive = true;
+    setAuthToken(session.token);
+    clientActiveFarmer = session.farmer;
+    clientActiveFarm = session.farm;
+    return session;
+  },
+
+  async resendVerificationCode(email: string): Promise<void> {
+    await amplifyService.resendVerificationCode(email);
+  },
+
   async login(input: { email: string; password: string }): Promise<AuthSession> {
+    if (amplifyService.isReadyForAuth()) {
+      try {
+        const session = await amplifyService.signIn(input);
+        amplifySessionActive = true;
+        setAuthToken(session.token);
+        clientActiveFarmer = session.farmer;
+        clientActiveFarm = session.farm;
+        return session;
+      } catch (err) {
+        const code = (err as Error & { code?: string })?.code;
+        if (code === 'CONFIRM_SIGN_UP_REQUIRED') {
+          throw new ApiError(
+            'Please verify your email address with the confirmation code sent to you.',
+            202,
+            'CONFIRM_SIGN_UP_REQUIRED'
+          );
+        }
+        throw err;
+      }
+    }
+
     try {
       const data = await apiRequest<AuthSession>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify(input),
       });
+      amplifySessionActive = false;
       setAuthToken(data.token);
       clientActiveFarmer = data.farmer;
       clientActiveFarm = data.farm;
@@ -398,11 +619,7 @@ export const apiClient = {
       const cleanEmail = input.email.trim().toLowerCase();
       const accounts = loadClientAccounts();
       const stored = accounts[cleanEmail];
-      if (!stored || !stored.passwordSalt || !stored.passwordHash) {
-        throw new ApiError('Invalid email or password.', 401);
-      }
-      const { hash: candidateHash } = await hashClientPassword(input.password, stored.passwordSalt);
-      if (!timingSafeHexEqual(candidateHash, stored.passwordHash)) {
+      if (!stored || !(await verifyClientPassword(input.password, stored))) {
         throw new ApiError('Invalid email or password.', 401);
       }
       clientActiveFarmer = stored.farmer;
@@ -423,7 +640,12 @@ export const apiClient = {
 
   async logout(): Promise<void> {
     const token = inMemoryToken;
+    const wasAmplify = amplifySessionActive;
     setAuthToken(null);
+    if (wasAmplify) {
+      await amplifyService.signOut();
+      return;
+    }
     if (token && !isClientFallbackToken(token)) {
       try {
         await fetch('/api/auth/logout', {
@@ -457,6 +679,17 @@ export const apiClient = {
     landSize: number;
     sowingDate?: string;
   }): Promise<{ farmer: Farmer; farm: Farm }> {
+    if (amplifySessionActive) {
+      const saved = await amplifyService.saveProfileAndFarm({
+        currentFarmer: clientActiveFarmer,
+        currentFarm: clientActiveFarm,
+        ...input,
+      });
+      clientActiveFarmer = saved.farmer;
+      clientActiveFarm = saved.farm;
+      return saved;
+    }
+
     if (!isClientFallbackToken(inMemoryToken)) {
       try {
         const res = await apiRequest<{ farmer: Farmer; farm: Farm }>('/api/profile', {
@@ -593,7 +826,7 @@ export const apiClient = {
     mode?: 'auto' | 'demo';
     rainLimit?: number;
   }): Promise<{ weather: WeatherSummary; risk: CropRiskAssessment }> {
-    if (!isClientFallbackToken(inMemoryToken)) {
+    if (!amplifySessionActive && !isClientFallbackToken(inMemoryToken)) {
       try {
         const qs = new URLSearchParams({
           lat: String(params.lat),
@@ -671,6 +904,10 @@ export const apiClient = {
       thresholdOverrides,
     });
 
+    if (amplifySessionActive && amplifyService.isReadyForData() && clientActiveFarm?.id && weather.provenance === 'LIVE') {
+      void amplifyService.recordWeatherSnapshot(clientActiveFarm.id, weather, risk);
+    }
+
     return { weather, risk };
   },
 
@@ -714,6 +951,11 @@ export const apiClient = {
   },
 
   async fetchNotifications(): Promise<{ notifications: FarmNotification[] }> {
+    if (amplifySessionActive && amplifyService.isReadyForData()) {
+      const list = await amplifyService.listNotifications();
+      clientNotifications = list;
+      return { notifications: list };
+    }
     if (!isClientFallbackToken(inMemoryToken)) {
       try {
         const res = await apiRequest<{ notifications: FarmNotification[] }>('/api/notifications');
@@ -734,6 +976,11 @@ export const apiClient = {
     id?: string;
     all?: boolean;
   }): Promise<{ notifications: FarmNotification[] }> {
+    if (amplifySessionActive && amplifyService.isReadyForData()) {
+      const updated = await amplifyService.markNotificationsRead(input);
+      clientNotifications = updated;
+      return { notifications: updated };
+    }
     if (!isClientFallbackToken(inMemoryToken)) {
       try {
         const res = await apiRequest<{ notifications: FarmNotification[] }>(
@@ -764,6 +1011,11 @@ export const apiClient = {
   },
 
   async fetchRecommendations(): Promise<{ recommendations: AIRecommendation[] }> {
+    if (amplifySessionActive && amplifyService.isReadyForData()) {
+      const list = await amplifyService.listRecommendations();
+      clientRecommendations = list;
+      return { recommendations: list };
+    }
     if (!isClientFallbackToken(inMemoryToken)) {
       try {
         const res = await apiRequest<{ recommendations: AIRecommendation[] }>(
@@ -787,7 +1039,24 @@ export const apiClient = {
     context: Record<string, unknown>;
     history?: ChatHistoryTurn[];
   }): Promise<AIRecommendation> {
-    if (!isClientFallbackToken(inMemoryToken)) {
+    if (amplifySessionActive && amplifyService.isReadyForData()) {
+      try {
+        const rec = await amplifyService.askBedrockViaAmplify({
+          farmerId: clientActiveFarmer.id,
+          farmId: clientActiveFarm?.id || 'farm-unknown',
+          question: input.question,
+          language: input.language,
+          context: input.context,
+          history: input.history,
+        });
+        clientRecommendations = [rec, ...clientRecommendations].slice(0, 25);
+        return rec;
+      } catch {
+        // Fall through to Express server or grounded local advisor if Bedrock Lambda is unavailable
+      }
+    }
+
+    if (!amplifySessionActive && !isClientFallbackToken(inMemoryToken)) {
       try {
         const res = await apiRequest<AIRecommendation>(
           '/api/ai/chat',

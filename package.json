@@ -10,13 +10,14 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/routing.test.ts src/features/crop-risk/riskEngine.test.ts src/features/market-insights/sellingWindow.test.ts src/features/ai-assistant/speechRecognition.test.ts src/features/location/locationValidation.test.ts src/services/bedrockService.test.ts"
+    "test": "tsx --test src/utils/routing.test.ts src/features/crop-risk/riskEngine.test.ts src/features/market-insights/sellingWindow.test.ts src/features/ai-assistant/speechRecognition.test.ts src/features/location/locationValidation.test.ts src/services/bedrockService.test.ts src/services/amplifyConfig.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1186.0",
     "@google/genai": "^3.8.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
+    "aws-amplify": "^6.22.2",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
@@ -27,6 +28,9 @@
     "vite-plugin-pwa": "^2.0.0"
   },
   "devDependencies": {
+    "@aws-amplify/backend": "^1.25.1",
+    "@aws-amplify/backend-cli": "^1.10.1",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -34,7 +38,6 @@
     "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }
